@@ -31,6 +31,10 @@ Its first use: asking customers to move their yearly boiler service from winter 
   replies yes and Jade changes their service due date in GES to the new month. GES then
   sends its usual reminder before it, and its 60-day rule keeps them on that month every
   year after.
+- **No "reply stop" line.** Phil: this is customer service, not marketing, and a customer
+  replying "stop" would raise whether to stop their service reminders too.
+- **Sent from the office mailbox** on Zoho Mail (EU), so replies come back to Jade. The
+  address and the server are in `settings.local.json`; the password is in the Keychain.
 
 ## Data, and what never goes into git
 
@@ -42,7 +46,11 @@ Its first use: asking customers to move their yearly boiler service from winter 
 - Customers' names, emails, phone numbers and addresses never go into git (invariant 4):
   `out/`, any CSV outside `tests/`, `settings.local.json` and any send log are ignored.
   The tests use made-up customers only.
-- `settings.local.json` holds the office phone number for the template's `{{office_phone}}`.
+- `settings.local.json` holds the office phone number for the template's `{{office_phone}}`,
+  and the sending settings: from_address, from_name, smtp_host, smtp_port and
+  keychain_service (the name the Zoho password is stored under in the Keychain).
+- `sent-log.csv` records every email sent, when, and whether Zoho accepted it. It is how
+  a second run knows not to send to the same customer twice; never delete it.
 
 ## How to run
 
@@ -53,16 +61,24 @@ python3 -m unittest discover -s tests
 ```
 
 `prepare.py` sends nothing. It writes `send-list.csv`, `check.csv` (each row it could not
-prepare and why), `previews.txt` (every email in full) and `summary.txt` into a new folder.
-Its opening notes say what it does in order.
+prepare and why), `previews.txt` (every email in full), `messages.json` (the same emails,
+for sending) and `summary.txt` into a new folder. Its opening notes say what it does in order.
+
+```
+python3 send.py out/<folder>                         # sends nothing; counts what is waiting
+python3 send.py out/<folder> --test                  # the first email, to the office mailbox only
+python3 send.py out/<folder> --send --expect <N>     # to the customers, 75 seconds apart
+```
+
+`send.py` sends exactly what `previews.txt` shows. Its opening notes say what it does when
+Zoho refuses an address, hits its hourly limit, or refuses the login. Sending to customers
+is done only on Phil's word for that folder.
 
 ## What comes next
 
-1. Phil approves the email's wording (`templates/service-to-summer.txt`) and reads the
-   trial's previews and its one row to check.
-2. The send step: from AHS's Zoho Mail mailbox, one email at a time, a test to Phil first,
-   a log so nobody is sent the same email twice. Its password lives in the Keychain only.
-3. The count: after the reply period, a fresh export shows how many of those emailed now
+1. The trial: Phil stores the Zoho password in the Keychain; a test to the office mailbox;
+   Phil reads it there (and whether a copy shows in Sent); then the send, on his word.
+2. The count: after the reply period, a fresh export shows how many of those emailed now
    have a May due date.
 
 ## Run-time files

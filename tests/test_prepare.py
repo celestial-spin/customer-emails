@@ -107,6 +107,11 @@ class EndToEnd(unittest.TestCase):
         self.assertIn('Dear Ann,', previews)
         self.assertIn('Due November 2027; May instead. Ring OFFICE.', previews)
         self.assertNotIn('{{', previews)
+        import json
+        msgs = json.loads((self.tmp / 'out' / 'messages.json').read_text(encoding='utf-8'))
+        self.assertEqual(msgs['template'], 't')
+        self.assertEqual([m['email'] for m in msgs['messages']], ['ann@example.com', 'bob@example.com'])
+        self.assertIn(msgs['messages'][0]['body'], previews)
 
     def test_missing_column_stops(self):
         export = self.export([['01/11/2027', '1 A Road', 'Ann Lee', '']], header=HEADER[:4])

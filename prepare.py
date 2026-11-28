@@ -13,6 +13,7 @@ What it does, in order:
        check.csv      every row it could not prepare, with the reason
                       (console standard 8: nothing dropped silently or guessed)
        previews.txt   every ready email in full, to read before anything is sent
+       messages.json  the same emails, which send.py sends exactly as previewed
        summary.txt    the counts
 
 Nothing is sent and the export is not changed. It runs start to finish without
@@ -203,6 +204,11 @@ def prepare(export, due_from, due_to, template_path, out_dir, settings_path):
         for i, r in enumerate(ready, start=1):
             f.write(f'===== {i} of {len(ready)} =====\n')
             f.write(f'To: {r["email"]}\nSubject: {r["subject"]}\n\n{r["body"]}\n')
+    messages = {'template': Path(template_path).stem,
+                'messages': [{k: r[k] for k in ('export_line', 'email', 'customer', 'subject', 'body')}
+                             for r in ready]}
+    (out_dir / 'messages.json').write_text(json.dumps(messages, indent=1, ensure_ascii=False),
+                                           encoding='utf-8')
     in_range_check = [c for c in check if c['reason'] not in ('due date unreadable', 'row has the wrong number of fields')]
     reasons = Counter(c['reason'] for c in check)
     lines = [f'Prepared {datetime.now():%d %B %Y %H:%M}',
