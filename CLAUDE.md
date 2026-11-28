@@ -28,7 +28,9 @@ Its first use: asking customers to move their yearly boiler service from winter 
   (those serviced in early November 2026), sent as soon as possible; then Phil decides
   whether the process needs changing.
 - **A customer who says yes** either books a date now, if they have next year's diary, or
-  replies yes and Jade changes their service due date in GES to the new month. GES then
+  replies yes and Jade changes their service due date in GES to the new month (on the GES
+  website: Job Addresses, the property, the service due date box, Save; the Gas Service Due
+  report's screen does not allow it; Phil, 28 November 2026). GES then
   sends its usual reminder before it, and its 60-day rule keeps them on that month every
   year after.
 - **No "reply stop" line.** Phil: this is customer service, not marketing, and a customer
