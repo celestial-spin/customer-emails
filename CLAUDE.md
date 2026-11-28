@@ -82,6 +82,27 @@ is done only on Phil's word for that folder.
    Phil reads it there (and whether a copy shows in Sent); then the send, on his word.
 2. The count: after the reply period, a fresh export shows how many of those emailed now
    have a May due date.
+3. **The financial impact** (Phil, 28 November 2026): once the trial has run, use its
+   take-up and the workload analysis below to forecast what moving winter services to
+   summer would be worth. How it is measured is agreed with Phil then.
+
+## The workload analysis (28 November 2026)
+
+`service_workload.py` matches each property with a gas record in the last 12 months to the
+invoice at its job address near the anniversary (part A), and counts service visits and the
+appliances on them, month by month, from the custom export's line descriptions (part B).
+Its opening notes give the rules. Its first run, kept for the forecast (never delete it):
+`out/workload-2026-11-28/` (summary.txt, and part A and B CSVs with invoice numbers), from
+the exports in `~/Projects/AHS/data/ges-exports/` dated 2026-11-28 (the full Gas Service
+Due report), 2026-11-22 (Invoices) and 2026-11-06 (the custom export to October 2026).
+The exports are never changed, so the same run gives the same figures. The figures stay
+out of git (console standard 12).
+
+What it found that changes a count: the Gas Service Due report also lists boilers AHS
+fitted, whose first service GES sets 12 months after fitting (Phil, 28 November 2026,
+confirmed it), so it overstates the services done; and 45 of the 662 records had no
+invoice at their address, 22 of them services done in November 2026, to be checked
+against a newer Invoices export.
 
 ## Run-time files
 
