@@ -186,7 +186,8 @@ def main(argv=None):
             status = 'service invoice found'
         unmatched_reason[status] += 1
         month = (pick['date'] if pick else anniversary)
-        a_rows.append({'due_date': r['Gas Service Due Date'], 'service_month': f'{month:%Y-%m}',
+        a_rows.append({'customer': r['Customer'], 'job_address': r['Job Address'],
+                       'due_date': r['Gas Service Due Date'], 'service_month': f'{month:%Y-%m}',
                        'status': status, 'invoice': pick['number'] if pick else '',
                        'invoice_date': f"{pick['date']:%d/%m/%Y}" if pick else '',
                        'net': pick['net'] if pick else '',

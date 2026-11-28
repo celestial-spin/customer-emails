@@ -101,8 +101,10 @@ out of git (console standard 12).
 What it found that changes a count: the Gas Service Due report also lists boilers AHS
 fitted, whose first service GES sets 12 months after fitting (Phil, 28 November 2026,
 confirmed it), so it overstates the services done; and 45 of the 662 records had no
-invoice at their address, 22 of them services done in November 2026, to be checked
-against a newer Invoices export.
+invoice at their address in the Invoices export of 22 November. Run again on 28 November
+with that day's export (`out/workload-2026-11-28-invoices-28nov/`), 24 had none: 2 from
+November 2026 and 22 from December 2025 to October 2026, listed in its
+`no-invoice-found.txt` for Phil or Jade to look up in GES.
 
 ## Run-time files
 
