@@ -1,0 +1,8 @@
+# Customer details never go into git (invariant 4; console standard 12).
+out/
+*.csv
+!tests/*.csv
+settings.local.json
+sent-log*
+__pycache__/
+.DS_Store
