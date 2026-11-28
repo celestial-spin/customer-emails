@@ -24,6 +24,10 @@ Usage (from this folder):
   python3 prepare.py --export PATH --due-from 2027-11-01 --due-to 2027-11-14 \\
       --template templates/service-to-summer.txt --out out/2027-11-01_to_2027-11-14
 
+A test for one customer: add --only-email ADDRESS, which ignores every row with
+another email address, and if their GES name gives no first name (a firm's name,
+say), --first-name NAME for the greeting.
+
 Slots the template may use: {{first_name}}, {{due_month}} ("November 2027"),
 {{new_month}} ("May 2027"), {{new_month_name}} ("May"), and any key in the
 settings file (settings.local.json, kept out of git), such as {{office_phone}}.
@@ -130,9 +134,12 @@ def read_export(path):
         return list(reader)
 
 
-def prepare(export, due_from, due_to, template_path, out_dir, settings_path):
+def prepare(export, due_from, due_to, template_path, out_dir, settings_path,
+            only_email=None, first_name_given=None):
     if due_to < due_from:
         raise Stop('--due-to is before --due-from')
+    if first_name_given and not only_email:
+        raise Stop('--first-name is only for a run limited to one customer with --only-email')
     out_dir = Path(out_dir)
     if out_dir.exists():
         raise Stop(f'{out_dir} already exists; choose a new folder so earlier previews are kept')
@@ -149,6 +156,8 @@ def prepare(export, due_from, due_to, template_path, out_dir, settings_path):
                 'email': (row.get(COL_EMAIL) or '').strip(),
                 'job_address': (row.get(COL_ADDRESS) or '').strip(),
                 'due_date': (row.get(COL_DUE) or '').strip()}
+        if only_email and base['email'].lower() != only_email.lower():
+            continue
         if None in row or any(v is None for v in row.values()):
             check.append({**base, 'reason': 'row has the wrong number of fields'})
             continue
@@ -173,7 +182,7 @@ def prepare(export, due_from, due_to, template_path, out_dir, settings_path):
         if by_email[email.lower()] > 1:
             check.append({**base, 'reason': f'same email on {by_email[email.lower()]} properties in this range'})
             continue
-        first, why = first_name(base['customer'])
+        first, why = (first_name_given, None) if first_name_given else first_name(base['customer'])
         if why:
             check.append({**base, 'reason': why})
             continue
@@ -215,6 +224,8 @@ def prepare(export, due_from, due_to, template_path, out_dir, settings_path):
              f'Export: {export}',
              f'Template: {template_path}',
              f'Due from {due_from:%d %B %Y} to {due_to:%d %B %Y}, both included',
+             f'Limited to one customer\'s email address: {"yes" if only_email else "no"}'
+             + (f'; greeting given by hand: {first_name_given}' if first_name_given else ''),
              f'Rows in the export: {len(rows)}',
              f'Rows due in that range: {len(in_range)}',
              f'Emails ready: {len(ready)}',
@@ -233,10 +244,12 @@ def main(argv=None):
     p.add_argument('--template', required=True)
     p.add_argument('--out', required=True)
     p.add_argument('--settings', default=str(HERE / 'settings.local.json'))
+    p.add_argument('--only-email', help='a test: only the rows with this email address')
+    p.add_argument('--first-name', help='with --only-email: the greeting\'s name, given by hand')
     a = p.parse_args(argv)
     try:
         lines = prepare(a.export, parse_day(a.due_from), parse_day(a.due_to),
-                        a.template, a.out, a.settings)
+                        a.template, a.out, a.settings, a.only_email, a.first_name)
     except Stop as e:
         print(f'STOPPED: {e}', file=sys.stderr)
         return 1

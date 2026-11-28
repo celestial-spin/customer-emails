@@ -113,6 +113,29 @@ class EndToEnd(unittest.TestCase):
         self.assertEqual([m['email'] for m in msgs['messages']], ['ann@example.com', 'bob@example.com'])
         self.assertIn(msgs['messages'][0]['body'], previews)
 
+    def test_one_customer_with_greeting_by_hand(self):
+        export = self.export([
+            ['05/11/2027', '1 A Road', 'Acme Heating Installations', '', 'me@example.com'],
+            ['05/11/2027', '2 B Road', 'Ann Lee', '', 'ann@example.com'],
+            ['18/05/2023', '3 C Road', 'Acme Heating Installations', '', 'ME@example.com'],
+        ])
+        self.assertEqual(self.run_main(export, extra=('--only-email', 'me@example.com',
+                                                      '--first-name', 'Phil')), 0)
+        ready = self.read('send-list.csv')
+        self.assertEqual([(r['email'], r['first_name']) for r in ready], [('me@example.com', 'Phil')])
+        self.assertEqual(self.read('check.csv'), [])
+
+    def test_one_customer_without_greeting_goes_to_check(self):
+        export = self.export([['05/11/2027', '1 A Road', 'Acme Heating Installations', '', 'me@example.com']])
+        self.assertEqual(self.run_main(export, extra=('--only-email', 'me@example.com')), 0)
+        self.assertEqual(self.read('send-list.csv'), [])
+        self.assertEqual(len(self.read('check.csv')), 1)
+
+    def test_greeting_by_hand_needs_one_customer(self):
+        export = self.export([['05/11/2027', '1 A Road', 'Ann Lee', '', 'ann@example.com']])
+        self.assertEqual(self.run_main(export, extra=('--first-name', 'Phil')), 1)
+        self.assertFalse((self.tmp / 'out').exists())
+
     def test_missing_column_stops(self):
         export = self.export([['01/11/2027', '1 A Road', 'Ann Lee', '']], header=HEADER[:4])
         self.assertEqual(self.run_main(export), 1)
