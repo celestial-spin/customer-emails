@@ -106,6 +106,11 @@ with that day's export (`out/workload-2026-11-28-invoices-28nov/`), 24 had none:
 November 2026 and 22 from December 2025 to October 2026, listed in its
 `no-invoice-found.txt` for Phil or Jade to look up in GES.
 
+## How a session ends
+
+`CLOSE.md`, five steps. A session starts from `handovers/next-session-prompt.md`, which
+the last close wrote.
+
 ## Run-time files
 
 None of this folder's files is read by another project or tool.
