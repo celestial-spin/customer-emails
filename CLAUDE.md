@@ -200,6 +200,14 @@ is done only on Phil's word for that folder.
    likewise by forum report only. Nothing built yet. The texts must stay a service message
    (no offer or discount); with a discount they become marketing under the ICO's rules
    (PECR), needing consent or soft opt-in and an opt-out in every text, and the emails too.
+3b. **Baxi's postcard reminders** (Phil, 7 December 2026): Baxi posts its own service
+   reminders on the old schedule, so a customer who moved would get one in the autumn.
+   Phil wants Baxi to change their dates, and will give Baxi a list (a CSV, or whatever
+   Baxi needs) of the customers who moved. Baxi's area rep suggested an email making the
+   case; Phil's email (7 December 2026) asks Baxi which details it needs to find each
+   boiler and whether it can update in bulk, offering one list at the end of the winter.
+   Waiting on Baxi's answer;
+   the list is built only from what Baxi says it needs.
 4. **The financial impact** (Phil, 28 November 2026): once the trial has run, use its
    take-up and the workload analysis below to forecast what moving winter services to
    summer would be worth. How it is measured is agreed with Phil then.
