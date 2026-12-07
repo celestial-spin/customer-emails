@@ -1,0 +1,15 @@
+Subject: Re: {{original_subject}}
+
+Dear {{first_name}},
+
+Thank you for getting back to us. We have booked the service of your boiler at {{job_address}} for {{booked}}.
+
+After that, your service will be due in {{new_month_name}} each year, and you will get our usual reminder before it.
+
+Should you need to amend the date, then just reply to this email or ring the office on {{office_phone}}.
+
+Kind regards,
+
+Jade
+Attenborough Heating Services
+{{office_phone}}

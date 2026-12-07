@@ -19,7 +19,7 @@ Your boiler's warranty, some home insurance policies and landlords' gas safety c
 What to do
 
 - If you have next year's diary to hand, please ring the office on {{office_phone}}, and we will book a date in {{new_month}} now.
-- Alternatively, just reply with a YES to this email and we will update our records so that you will get an automated reminder in {{reminder_month_name}}.
+- Alternatively, just reply with a YES to this email and we will update our records so that you will get an automated reminder in {{reminder_when}}.
 - If you would rather keep {{due_month}}, there is no need to do anything.
 
 Kind regards,

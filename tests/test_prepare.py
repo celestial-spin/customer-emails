@@ -12,7 +12,7 @@ import prepare  # noqa: E402
 HEADER = ['Gas Service Due Date', 'Job Address', 'Customer', 'Contact Number', 'Email Address']
 TEMPLATE = ('Subject: Move it to {{new_month}}?\n\nDear {{first_name}},\n'
             'Due {{due_month}}; {{new_month_name}} instead. Ring {{office_phone}}.\n'
-            'Reminder in {{reminder_month_name}}.\n')
+            'Reminder in {{reminder_when}}.\n')
 
 
 class FirstName(unittest.TestCase):
@@ -104,7 +104,7 @@ class EndToEnd(unittest.TestCase):
         self.assertEqual(ready[1]['first_name'], 'Bob')
         self.assertEqual(ready[0]['new_month'], 'May 2027')
         self.assertEqual(ready[0]['subject'], 'Move it to May 2027?')
-        self.assertIn('Reminder in April.', (self.tmp / 'out' / 'previews.txt').read_text(encoding='utf-8'))
+        self.assertIn('Reminder in late March 2027.', (self.tmp / 'out' / 'previews.txt').read_text(encoding='utf-8'))
         reasons = {c['export_line']: c['reason'] for c in self.read('check.csv')}
         self.assertIn('title', reasons['6'])
         self.assertEqual(reasons['7'], 'no email address')

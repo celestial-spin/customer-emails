@@ -36,9 +36,11 @@ Its first use: asking customers to move their yearly boiler service from winter 
   asked yet (six months before is already past). After this winter's service they show in
   a fresh export as due the next winter, and the weekly routine reaches them.
 - **A customer who says yes** either books a date now, if they have next year's diary, or
-  replies yes and Jade changes their service due date in GES to the new month (on the GES
-  website: Job Addresses, the property, the service due date box, Save; the Gas Service Due
-  report's screen does not allow it; Phil, 28 November 2026). GES then
+  replies yes and Jade changes their service due date in GES to the new month. **Where
+  the dates can be changed** (Phil, 28 November and 7 December 2026): the Service Due Date
+  and the Gas Safety Due Date can be changed only on the property's address page (GES
+  website: Job Addresses, the property, the date box, Save). Neither can be changed in the
+  Gas Record report or the Gas Service Due report. GES then
   sends its usual reminder before it, and its 60-day rule keeps them on that month every
   year after.
 - **One week of due dates at a time** (Phil, 2 December 2026), so Jade is not swamped
@@ -47,7 +49,8 @@ Its first use: asking customers to move their yearly boiler service from winter 
 - **What the customer is asked to do** (Phil's wording, 2 December 2026): ring the office
   to book a date in the new month now, if they have next year's diary; or reply YES, and
   the records are changed so an automated reminder comes the month before the new month
-  (`{{reminder_month_name}}`, April for May). Keeping the old month needs nothing.
+  (`{{reminder_when}}`, "late March 2027": see the reminder days, under Replies; until
+  7 December 2026 it said the month before, April for May, which was wrong). Keeping the old month needs nothing.
 - **Talk in service dates** (Phil, 6 December 2026). GES's due date is the service date a
   year on, so its weekday is one later (a Monday service is due on a Tuesday). Tranches
   are described, and chosen, by the week the services were done, Monday to Sunday:
@@ -133,6 +136,7 @@ python3 send.py out/<folder>                         # sends nothing; counts wha
 python3 send.py out/<folder> --test                  # the first email, to the office mailbox only
 python3 send.py out/<folder> --send --expect <N>     # to the customers, 75 seconds apart
 python3 replies.py                                   # who has replied, and how to find them in GES
+python3 respond.py --address "17 A Road" --reminder  # the answer to a yes; add --send on Phil's word
 ```
 
 ```
@@ -239,6 +243,26 @@ addresses not emailed, and no reply yet. "Changed" is only as fresh as the expor
 opening notes give the rules.
 
 The test (6 December 2026): 2 of the 4 replied yes the same day.
+
+**Answering a yes** (Phil, 7 December 2026): `respond.py`, wording in
+`templates/responses/`. A yes either asks to book a date or asks for a reminder:
+- `--booked 2027-05-12 [--time "in the morning"]`: booked for the date asked for.
+- `--not-available "Wednesday 12 May"`: that date is taken; they are asked to ring the
+  office to choose another (Phil, 7 December 2026: no dates offered by email).
+- `--reminder`: the due date has been moved; GES's automated reminder comes a set number
+  of days before the due date, set in GES's reminder parameters: 50 days now, needed in
+  winter, and Phil changes it to 40 in March 2027 (Phil, 7 December 2026). GES uses the
+  number in force on the day, so a reminder 50 days before falling before 1 March goes
+  then, and any later one goes 40 days before. Said as early, mid or late in a month
+  ("late March 2027" for a due date of 2 May 2027). The first email says the same
+  (`{{reminder_when}}`). Both read `GES_REMINDER_DAYS` in prepare.py: when Phil changes
+  the number in GES, or the day he changes it, change it there. The new due date is the old one six months
+  earlier unless `--new-due` gives the date Jade set.
+It answers the customer's latest email reply, in the same thread and to the address they
+replied from, or emails the address emailed if they rang. Without `--send` it only shows
+the email. **Sent only once Phil says the diary or the due date has been changed in GES.**
+Each answer is recorded in `responses-log.csv` (out of git; never delete it), and the
+same kind of answer is not sent twice for a property without `--again`.
 
 ## The workload analysis (28 November 2026)
 

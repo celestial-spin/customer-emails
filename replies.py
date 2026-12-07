@@ -69,13 +69,18 @@ def mailbox_key(address):
     return f'{local}@{domain}'
 
 
-def bare_subject(subject):
+def bare_subject_text(subject):
+    """The subject less any Re:, Fwd: in front, as written."""
     s = ' '.join((subject or '').split())
     while True:
         cut = re.sub(r'^(re|fwd?|aw)\s*:\s*', '', s, flags=re.I)
         if cut == s:
-            return s.lower()
+            return s
         s = cut
+
+
+def bare_subject(subject):
+    return bare_subject_text(subject).lower()
 
 
 def text_of(header):

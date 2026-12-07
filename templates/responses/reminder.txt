@@ -1,0 +1,13 @@
+Subject: Re: {{original_subject}}
+
+Dear {{first_name}},
+
+Thank you for getting back to us. We have moved the service of your boiler at {{job_address}} to {{new_month}}, and it will stay in {{new_month_name}} each year after that.
+
+You will get an automated reminder from us in {{reminder_when}} to book a date. If you would rather book now, just ring the office on {{office_phone}}.
+
+Kind regards,
+
+Jade
+Attenborough Heating Services
+{{office_phone}}

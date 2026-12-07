@@ -85,8 +85,9 @@ another email address, and if their GES name gives no first name (a firm's name,
 say), --first-name NAME for the greeting.
 
 Slots the template may use: {{about_properties}} (above), {{first_name}}, {{due_month}} ("November 2027"),
-{{new_month}} ("May 2027"), {{new_month_name}} ("May"), {{reminder_month_name}}
-("April": the month before the new month, when GES's reminder comes), and any
+{{new_month}} ("May 2027"), {{new_month_name}} ("May"), {{reminder_when}}
+("late March 2027": when GES's reminder comes for the new due date, below),
+{{reminder_month_name}} (the month before the new month; no longer used), and any
 key in the settings file (settings.local.json, kept out of git), such as {{office_phone}}.
 """
 import argparse
@@ -201,6 +202,41 @@ def months_earlier(year, month, n=6):
     """The (year, month) n months before the given one."""
     total = year * 12 + (month - 1) - n
     return total // 12, total % 12 + 1
+
+
+# GES sends its service reminder a set number of days before the due date, set in its
+# reminder parameters (Phil, 7 December 2026): 50 days now, needed in winter; Phil
+# changes it to 40 in March 2027. Each entry: (from this date, days), in date order.
+# When Phil changes it in GES, change it here.
+GES_REMINDER_DAYS = [(date(2000, 1, 1), 50), (date(2027, 3, 1), 40)]
+
+
+def reminder_date(due):
+    """The day GES sends the reminder for a due date, under the setting in force then."""
+    for i, (start, days) in enumerate(GES_REMINDER_DAYS):
+        end = GES_REMINDER_DAYS[i + 1][0] if i + 1 < len(GES_REMINDER_DAYS) else date.max
+        sent = max(due - timedelta(days=days), start)
+        if sent < end:
+            return sent
+    return due - timedelta(days=GES_REMINDER_DAYS[-1][1])
+
+
+def part_of_month(d):
+    return f"{'early' if d.day <= 10 else 'mid' if d.day <= 20 else 'late'} {MONTHS[d.month - 1]} {d.year}"
+
+
+def reminder_when(new_due):
+    return part_of_month(reminder_date(new_due))
+
+
+def six_months_earlier(d):
+    """The same day six months before (the 31st becomes the month's last day)."""
+    y, m = months_earlier(d.year, d.month)
+    for day in range(d.day, 0, -1):
+        try:
+            return date(y, m, day)
+        except ValueError:
+            continue
 
 
 def month_label(year, month):
@@ -451,7 +487,8 @@ def prepare(export, due_from, due_to, template_path, out_dir, settings_path,
                   'due_month': month_label(due.year, due.month),
                   'new_month': month_label(ny, nm),
                   'new_month_name': MONTHS[nm - 1],
-                  'reminder_month_name': MONTHS[months_earlier(ny, nm, 1)[1] - 1]}
+                  'reminder_month_name': MONTHS[months_earlier(ny, nm, 1)[1] - 1],
+                  'reminder_when': reminder_when(six_months_earlier(due))}
         ready.append({**base, 'first_name': first, 'job_addresses': addresses,
                       'due_dates': [d.isoformat() for _, d in group],
                       'job_address': ' | '.join(addresses),

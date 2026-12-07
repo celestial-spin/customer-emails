@@ -1,0 +1,15 @@
+Subject: Re: {{original_subject}}
+
+Dear {{first_name}},
+
+Thank you for getting back to us, and for agreeing to move your boiler service to {{new_month_name}}.
+
+Unfortunately we cannot do {{requested}}, as it is already fully booked.
+
+Please ring the office on {{office_phone}} to choose another date in {{new_month_name}}.
+
+Kind regards,
+
+Jade
+Attenborough Heating Services
+{{office_phone}}
