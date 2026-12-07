@@ -27,12 +27,62 @@ Its first use: asking customers to move their yearly boiler service from winter 
   leak argument alone get customers to move? It is the customers due 1 to 14 November 2027
   (those serviced in early November 2026), sent as soon as possible; then Phil decides
   whether the process needs changing.
+- **After the trial, October** (Phil, 2 December 2026): the customers due in October 2027
+  go next, before 15 November onwards. November was the trial because it is colder, a
+  better test (Phil, 28 November); October was always in the plan. Its new month is
+  April 2027, so it must not wait long. Then `--next-week` carries on from 15 November.
+- **The winter customers come through as they are serviced.** GES sets the next due date
+  only once a service is done, so a customer due December 2026 to March 2027 cannot be
+  asked yet (six months before is already past). After this winter's service they show in
+  a fresh export as due the next winter, and the weekly routine reaches them.
 - **A customer who says yes** either books a date now, if they have next year's diary, or
   replies yes and Jade changes their service due date in GES to the new month (on the GES
   website: Job Addresses, the property, the service due date box, Save; the Gas Service Due
   report's screen does not allow it; Phil, 28 November 2026). GES then
   sends its usual reminder before it, and its 60-day rule keeps them on that month every
   year after.
+- **One week of due dates at a time** (Phil, 2 December 2026), so Jade is not swamped
+  with calls: `prepare.py` refuses a range over 7 days and `send.py` refuses a folder
+  over 7 days. So the trial goes in two folders, 1 to 7 and 8 to 14 November.
+- **What the customer is asked to do** (Phil's wording, 2 December 2026): ring the office
+  to book a date in the new month now, if they have next year's diary; or reply YES, and
+  the records are changed so an automated reminder comes the month before the new month
+  (`{{reminder_month_name}}`, April for May). Keeping the old month needs nothing.
+- **Talk in service dates** (Phil, 6 December 2026). GES's due date is the service date a
+  year on, so its weekday is one later (a Monday service is due on a Tuesday). Tranches
+  are described, and chosen, by the week the services were done, Monday to Sunday:
+  `--serviced-from`/`--serviced-to` in place of the due dates, and each summary opens with
+  the services' dates. The logs and `messages.json` keep due dates. The test is Monday
+  2 November 2026's services (4 emails); then Tuesday 3 to Sunday 8 November 2026 by
+  service date; then `--next-week` keeps to Monday-to-Sunday service weeks.
+- **Greeted by first name** (Phil, 6 December 2026): "Dear John". Phil asked for "Dear
+  [surname]", but none of the 1,913 names in GES's export has a title (Mr, Mrs), so it
+  would mean guessing titles from first names; he chose the first name. A greeting given
+  by hand (greetings-by-hand.csv) is used as given.
+- **Held back, first** (Phil, 2 December 2026): every tranche starts with the table of
+  customers held back, the reason and what to do. Some are fixed in GES (then a fresh
+  export); for others Phil says what to do. A greeting Phil gives goes in
+  `greetings-by-hand.csv` and is used whenever that email address comes up.
+- **GES's due-date bug** (Phil, 6 December 2026): on 2 December 2026 GES released a code
+  change too early, and some properties' due dates moved into the past (a doctors' surgery:
+  3 November 2027 became 7 October 2023; nobody had touched it). GES says it is a bug and
+  will tell Phil when it is fixed. Until then both scripts use a stop-gap: a date now in
+  the past whose record (same address, email and name) had a later date in the 28 November
+  2026 export, made before the bug, takes that later date. Where one place has several
+  records that cannot be paired, nothing changes and the row is held back. Dates in the
+  future are never changed, so a date Jade moves after a yes stands. Each summary lists
+  every date the stop-gap supplied. When GES says it is fixed: take a fresh export, check
+  the surgery (the one greeted by hand) shows 3 November 2027, then give `--earlier-export none` (or change
+  `STOPGAP_EXPORT` in prepare.py to None) and say so here. GES may also change the report's
+  columns then (it may show both dates): a column the tool has not seen stops both scripts,
+  and the tool is changed only once Phil knows what the column holds.
+- **A landlord's yes** means Jade changes the property's **Gas Safety Due Date** in GES
+  (Phil, 4 December 2026; not yet tried). For a landlord property the Gas Service Due
+  report gives the gas safety date, and the Gas Service Due Date box is empty (a
+  landlord's properties, seen in GES on 2 December 2026).
+- **A landlord with several properties** due in the same tranche gets one email naming
+  them (Phil, 2 December 2026: "just address the current ones"). The sent log records each
+  property, so one due in a later tranche gets its own email then.
 - **No "reply stop" line.** Phil: this is customer service, not marketing, and a customer
   replying "stop" would raise whether to stop their service reminders too.
 - **Sent from the office mailbox** on Zoho Mail (EU), so replies come back to Jade. The
@@ -53,12 +103,19 @@ Its first use: asking customers to move their yearly boiler service from winter 
   keychain_service (the name the Zoho password is stored under in the Keychain).
 - `sent-log.csv` records every email sent, when, and whether Zoho accepted it. It is how
   a second run knows not to send to the same customer twice; never delete it.
+- `dates-log.csv` records each range of due dates sent, per template, written when a real
+  send starts. `prepare.py` refuses a range that overlaps one in it and lists the ranges
+  done in its summary; `send.py` refuses a folder whose dates another folder has sent.
+  Never delete it either. Both logs are kept out of git.
+- `greetings-by-hand.csv` (out of git): Phil's greetings for customers whose first name
+  the tool cannot work out (email, first_name, decided, note). The export has no contact
+  name, so a firm's contact's name must come from here.
 
 ## How to run
 
 ```
 python3 prepare.py --export ../data/ges-exports/<export>.csv --due-from 2027-11-01 \
-    --due-to 2027-11-14 --template templates/service-to-summer.txt --out out/<new folder>
+    --due-to 2027-11-07 --template templates/service-to-summer.txt --out out/<new folder>
 python3 -m unittest discover -s tests
 ```
 
@@ -72,19 +129,94 @@ python3 send.py out/<folder> --test                  # the first email, to the o
 python3 send.py out/<folder> --send --expect <N>     # to the customers, 75 seconds apart
 ```
 
+```
+python3 prepare.py --export ../data/ges-exports/<export>.csv --next-week \
+    --template templates/service-to-summer.txt               # the 7 days after the last sent
+```
+
+`--allow-overlap` is the override for due dates already sent (rarely needed; the sent log
+still skips everyone already emailed).
+
+**The routine, in a session here** (Phil, 2 December 2026: every tranche is produced,
+sent and recorded from a Claude Code session in this folder, not from a script or a
+front end). When Phil asks for the next tranche: check the newest export in
+`~/Projects/AHS/data/ges-exports/` is recent enough (ask if not); run `prepare.py
+--next-week`; show Phil the held-back table first (the summary opens with it), with every
+greeting for him to scan (4 December 2026: a surgery was greeted "Dear" and the first word of its name until
+the business words were widened; no word list catches every business), then the dates,
+the count, any greetings by hand and any one-email-for-several-properties; send the test to
+the office mailbox; send to the customers only on Phil's word for that folder. The dates
+are recorded by `send.py` in `dates-log.csv`, never by memory.
+
 `send.py` sends exactly what `previews.txt` shows. Its opening notes say what it does when
 Zoho refuses an address, hits its hourly limit, or refuses the login. Sending to customers
 is done only on Phil's word for that folder.
 
 ## What comes next
 
-1. The trial: Phil stores the Zoho password in the Keychain; a test to the office mailbox;
-   Phil reads it there (and whether a copy shows in Sent); then the send, on his word.
-2. The count: after the reply period, a fresh export shows how many of those emailed now
-   have a May due date.
-3. **The financial impact** (Phil, 28 November 2026): once the trial has run, use its
+1. The trial. The test went to the customers on 6 December 2026: the 4 whose services
+   were on Monday 2 November 2026 (`out/trial-test-serviced-2026-11-02`, in sent-log.csv
+   and dates-log.csv). Next, on Phil's word: services Tuesday 3 to Sunday 8 November 2026
+   (`--serviced-from 2026-11-03 --serviced-to 2026-11-08`, a new folder from the newest
+   export, its count given when prepared, including the surgery the stop-gap put back, greeted by hand),
+   then `--next-week`. The week 1 and week 2 folders made before the test are marked
+   superseded and are not sent. The password is in the
+   Keychain and the test reached the office Inbox and Sent (2 December 2026). Each send
+   waits on Phil's word for that folder; the week after week 1 is the recommended gap.
+2. October 2027, after the trial, in five runs given by date (`--due-from`/`--due-to`,
+   since `--next-week` only moves forward): 1–7, 8–14, 15–21, 22–28 and 29–31 October
+   (15, 13, 16, 18 and 5 due in the 28 November export). Then `--next-week` from 15
+   November.
+3. The count: `python3 conversion.py` after each fresh export (section Conversion).
+3a. **Reminder texts, later, not in the trial** (Phil, 6 December 2026): a short text to
+   customers emailed who have not replied, about two weeks after the email, so the trial
+   measures the email alone. Not replied = due date not moved in a fresh export (as
+   conversion.py counts kept), less anyone who replied by email or rang (a no, a question,
+   a booking Jade has not yet entered). A no by phone, or by any way the tool cannot
+   read (Phil, 7 December 2026): the due date is moved **one day earlier** in GES as a
+   mark (earlier, so nobody goes past 12 months); conversion.py counts a date one day
+   from the original as "said no", not counted and listed. Email replies: anyone who
+   replied but whose date is unchanged goes on a list for Jade to check (a yes may have
+   been missed) and gets no reminder. How the replies are gathered (the office mailbox
+   read by the tool, if Zoho allows; a list Jade keeps of calls) is not yet decided.
+   The tool can read the office mailbox (6 December 2026): Phil turned on IMAP Access in
+   Zoho Mail (Settings, Mail Accounts, the address, IMAP; Auto-Expunge and Include
+   Archived emails left off), and a read-only login to imappro.zoho.eu:993 worked.
+   Folders: INBOX, Drafts, Templates, Snoozed, Sent, Spam, Trash, Notification,
+   Newsletter, Archive. Zoho files some mail into Notification and Newsletter by itself,
+   so a search for replies covers every incoming folder, Spam and Trash included. Sent
+   through a paid text service, not a phone: SMARTY's plans are for personal,
+   non-commercial use (its price guide, read 6 December 2026), and EE's personal plans
+   likewise by forum report only. Nothing built yet. The texts must stay a service message
+   (no offer or discount); with a discount they become marketing under the ICO's rules
+   (PECR), needing consent or soft opt-in and an opt-out in every text, and the emails too.
+4. **The financial impact** (Phil, 28 November 2026): once the trial has run, use its
    take-up and the workload analysis below to forecast what moving winter services to
    summer would be worth. How it is measured is agreed with Phil then.
+
+## Conversion (Phil, 6 December 2026)
+
+`conversion.py` charts how many of the properties emailed have been rescheduled, by the
+date each service was **originally** due, not the day the customer said yes. So every
+run starts from nothing and reads it all again (sent-log.csv and the newest Gas Service
+Due export); a late yes raises its original day. Its opening notes give the rules: a
+property counts once its due date in GES is in the new month (or a year on, once
+serviced there); one a day from its original date said no (Jade's mark for a no by
+phone, under What comes next); one still in its old month is kept; any other date, or no row in the
+export, is not counted and is listed in `out/conversion/summary.txt` for Phil. A yes
+counts only once Jade has changed the due date in GES.
+
+What it shows (Phil's choice): the daily rate, the rolling week's rate (the 7 days ending
+that day) and the running total rescheduled, each line turned on and off by a button.
+The rate and the total are on two panels sharing the date axis, not one chart with two
+scales: a percentage and a count on two scales on one plot invite reading the crossing
+points as meaning something. The page is `~/Projects/AHS/console/artefacts/customer-emails/conversion.html`
+(open it in a browser), with `conversion-daily.csv`, the same figures for the console:
+counts only, no names, kept out of the console's git. Run `python3 conversion.py` after
+each fresh export. Nothing has been sent yet (6 December 2026), so the page says so.
+
+The sent log keeps each property's original due date (`due_dates`, from 6 December
+2026), which `prepare.py` puts in `messages.json`; `send.py` refuses a folder without them.
 
 ## The workload analysis (28 November 2026)
 
@@ -113,4 +245,6 @@ the last close wrote.
 
 ## Run-time files
 
-None of this folder's files is read by another project or tool.
+None of this folder's files is read by another project or tool. `conversion.py` writes
+into `~/Projects/AHS/console/artefacts/customer-emails/` (the console's README there
+names it); if the console moves that folder, `CONSOLE_DIR` in conversion.py moves with it.

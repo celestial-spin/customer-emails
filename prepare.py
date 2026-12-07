@@ -16,21 +16,76 @@ What it does, in order:
        messages.json  the same emails, which send.py sends exactly as previewed
        summary.txt    the counts
 
+One week at most (Phil, 2 December 2026, so Jade is not swamped with calls):
+the due dates may span at most 7 days, both ends included, such as 1 to 7
+November. A run limited to one customer with --only-email is exempt.
+
+Dates already done: send.py writes each range it sends to dates-log.csv (kept
+out of git; never delete it). A range that overlaps one in that log, for the
+same template, stops the run, so no due date is asked twice. The summary lists
+the ranges already sent. --allow-overlap prepares them anyway (the override,
+for the rare case, such as a customer's email address corrected in GES); the
+sent log still skips everyone already sent this template, and the folder
+records the override so send.py allows it too.
+
+Service dates (Phil, 6 December 2026): GES sets a property's next due date
+on the same date a year after its service (in 638 services matched to their
+invoices on 28 November 2026, 417 invoices fell exactly a year before the due
+date; most of the rest a few days off), so the weekday moves on by one: a
+Monday service is due on a Tuesday. Talk is in service dates, so the summary
+gives each row's service date (the due date a year earlier), and
+--serviced-from and --serviced-to may be given in place of --due-from and
+--due-to: --serviced-from 2026-11-02 is --due-from 2027-11-02.
+
+The next week: --next-week, in place of --due-from and --due-to, takes the 7
+days after the last due date sent with this template. With nothing sent yet it
+stops and asks for the first week's dates. Without --out, the folder is
+out/<template>_<from>_to_<to>.
+
+Held back: every row it cannot prepare goes in check.csv with the reason and
+what to do, and the summary opens with that table (Phil, 2 December 2026: the
+first item for each week). A fix is either made in GES, then a fresh export,
+or decided by Phil; a greeting Phil gives is kept in greetings-by-hand.csv
+(kept out of git; columns email, first_name, decided, note) and used whenever
+that email address comes up.
+
+Several properties, one email address (a landlord, say): when they are due in
+the same run, under the same customer name and in the same month, they go in
+one email that names them, through {{about_properties}} (empty for one
+property). The sent log records each property, so a property due in a later
+week still gets its own email then.
+
+GES's due-date bug (2 December 2026): a code change GES released too early
+moved some properties' due dates into the past (a surgery: 3 November 2027
+became 7 October 2023). GES says it is a bug and will tell Phil when it is
+fixed (Phil, 6 December 2026). Until then, the stop-gap: where a property's
+date is in the past and an earlier export (--earlier-export, by default the 28
+November 2026 export, from before the bug) gave it a later date, the later
+date is used, and the summary lists every one. Dates in the future are never
+changed, so a due date Jade moves after a customer's yes is left alone. Give
+--earlier-export none once GES has fixed it.
+
+Columns: an export with a column this tool has not seen stops the run. GES may
+change this report when it fixes the bug (it may show both of a property's
+dates), so a new column must be understood before the tool is changed for it.
+
 Nothing is sent and the export is not changed. It runs start to finish without
 asking anything (console standard 17). The output folder must not exist yet,
 so a set of previews someone has read is never overwritten.
 
 Usage (from this folder):
-  python3 prepare.py --export PATH --due-from 2027-11-01 --due-to 2027-11-14 \\
-      --template templates/service-to-summer.txt --out out/2027-11-01_to_2027-11-14
+  python3 prepare.py --export PATH --due-from 2027-11-01 --due-to 2027-11-07 \\
+      --template templates/service-to-summer.txt --out out/2027-11-01_to_2027-11-07
+  python3 prepare.py --export PATH --next-week --template templates/service-to-summer.txt
 
 A test for one customer: add --only-email ADDRESS, which ignores every row with
 another email address, and if their GES name gives no first name (a firm's name,
 say), --first-name NAME for the greeting.
 
-Slots the template may use: {{first_name}}, {{due_month}} ("November 2027"),
-{{new_month}} ("May 2027"), {{new_month_name}} ("May"), and any key in the
-settings file (settings.local.json, kept out of git), such as {{office_phone}}.
+Slots the template may use: {{about_properties}} (above), {{first_name}}, {{due_month}} ("November 2027"),
+{{new_month}} ("May 2027"), {{new_month_name}} ("May"), {{reminder_month_name}}
+("April": the month before the new month, when GES's reminder comes), and any
+key in the settings file (settings.local.json, kept out of git), such as {{office_phone}}.
 """
 import argparse
 import csv
@@ -38,16 +93,20 @@ import json
 import re
 import sys
 from collections import Counter, defaultdict
-from datetime import datetime
+from datetime import date, datetime, timedelta
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+EXPORTS = HERE.parent / 'data' / 'ges-exports'
+STOPGAP_EXPORT = EXPORTS / '2026-11-28_gas-service-reports.csv'  # before GES's bug of 2 December 2026
+MAX_DAYS = 7
 
 COL_DUE = 'Gas Service Due Date'
 COL_ADDRESS = 'Job Address'
 COL_CUSTOMER = 'Customer'
 COL_EMAIL = 'Email Address'
 REQUIRED = [COL_DUE, COL_ADDRESS, COL_CUSTOMER, COL_EMAIL]
+KNOWN = REQUIRED + ['Contact Number']
 
 MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July',
           'August', 'September', 'October', 'November', 'December']
@@ -57,7 +116,11 @@ TITLES = {'mr', 'mrs', 'ms', 'miss', 'mx', 'dr', 'rev', 'revd', 'sir', 'lady',
 FIRM_WORDS = re.compile(
     r'\b(ltd|limited|plc|llp|lettings?|estates?|properties|property|housing|homes|'
     r'council|management|services|trust|church|school|association|group|company|'
-    r'partners|agency|agents|investments|developments|landlord|tenant|occupier)\b'
+    r'partners|agency|agents|investments|developments|landlord|tenant|occupier|'
+    r'surgery|practice|clinic|pharmacy|chemist|dental|dentist|medical|health|nursery|'
+    r'academy|college|hotel|restaurant|cafe|salon|studio|garage|centre|center|'
+    r'office|offices|club|society|charity|foundation|ministries|chapel|surveyors|'
+    r'solicitors|accountants|motors|enterprises|holdings|ventures|solutions|inc)\b'
     r'|c/o', re.I)
 MORE_THAN_ONE = re.compile(r'&|\+|/|\band\b', re.I)
 NAME_WORD = re.compile(r"[A-Za-z]+(?:['-][A-Za-z]+)*")
@@ -93,6 +156,44 @@ def first_name(customer):
     return first, None
 
 
+FIXES = [
+    ('no customer name', 'Jade adds the name in GES, or Phil gives the greeting'),
+    ('firm or agent', 'Phil gives a contact\'s first name (the export has no contact name)'),
+    ('more than one person', 'Phil gives the greeting, such as both first names'),
+    ('title', 'Jade adds the first name in GES if known, or Phil gives the greeting'),
+    ('words in the name', 'Phil gives the first name, or Jade corrects the name in GES'),
+    ('characters other than', 'Jade corrects the name in GES (a stray full stop, say)'),
+    ('initial', 'Jade adds the full first name in GES if known, or Phil gives the greeting'),
+    ('no email address', 'Nothing to send unless Jade adds an email address in GES'),
+    ('email address unreadable', 'Jade corrects the email address in GES'),
+    ('same email on', 'Phil decides: the names or months differ, so one email cannot cover them'),
+    ('due date unreadable', 'Jade corrects the due date in GES'),
+    ('wrong number of fields', 'Look at the row in the export; Jade corrects it in GES'),
+    ('several records', 'Phil or Jade looks in GES for the right due date (GES\'s due-date bug)'),
+]
+
+
+def fix_for(reason):
+    return next((fix for part, fix in FIXES if part in reason), 'Phil decides')
+
+
+def read_greetings(path):
+    """Phil's greetings by hand: {email (lower case): first name}."""
+    path = Path(path)
+    if not path.exists():
+        return {}
+    with open(path, newline='', encoding='utf-8') as f:
+        return {r['email'].strip().lower(): r['first_name'].strip()
+                for r in csv.DictReader(f) if r.get('email') and r.get('first_name')}
+
+
+def about_properties(addresses):
+    if len(addresses) < 2:
+        return ''
+    listed = ', '.join(addresses[:-1]) + ' and ' + addresses[-1]
+    return f'This email is about your properties at {listed}, whose services are due in the same month.'
+
+
 def months_earlier(year, month, n=6):
     """The (year, month) n months before the given one."""
     total = year * 12 + (month - 1) - n
@@ -118,6 +219,22 @@ def split_template(text):
     return first[len('Subject:'):].strip(), body.lstrip('\n')
 
 
+def a_year(d, years):
+    """The same date the given number of years on (29 February becomes 28 February)."""
+    try:
+        return d.replace(year=d.year + years)
+    except ValueError:
+        return d.replace(year=d.year + years, day=28)
+
+
+def serviced(due_text):
+    """'02/11/2027' -> 'Mon 02/11/2026': the service the due date follows from."""
+    try:
+        return f'{a_year(datetime.strptime(due_text, "%d/%m/%Y").date(), -1):%a %d/%m/%Y}'
+    except ValueError:
+        return f'(due {due_text or "unreadable"})'
+
+
 def parse_day(text):
     try:
         return datetime.strptime(text, '%Y-%m-%d').date()
@@ -131,13 +248,121 @@ def read_export(path):
         missing = [c for c in REQUIRED if c not in (reader.fieldnames or [])]
         if missing:
             raise Stop(f'the export has no column named: {", ".join(missing)}')
+        new = [c for c in reader.fieldnames if c not in KNOWN]
+        if new:
+            raise Stop(f'{Path(path).name} has columns this tool has not seen: {", ".join(new)}. GES may have '
+                       'changed the report when fixing its due-date bug; find out what they hold before '
+                       'the tool is changed to use or ignore them')
         return list(reader)
 
 
+def address_key(address):
+    return ' '.join((address or '').lower().split())
+
+
+def read_earlier(path):
+    if not Path(path).exists():
+        raise Stop(f'no earlier export at {path} (the stop-gap for GES\'s due-date bug); '
+                   'give --earlier-export none to go without it')
+    return read_export(path)
+
+
+def record_key(row):
+    """A property's record: its address, email and customer name (capitals and spacing ignored)."""
+    return (address_key(row.get(COL_ADDRESS)), (row.get(COL_EMAIL) or '').strip().lower(),
+            ' '.join((row.get(COL_CUSTOMER) or '').lower().split()))
+
+
+def row_day(row):
+    try:
+        return datetime.strptime((row.get(COL_DUE) or '').strip(), '%d/%m/%Y').date()
+    except ValueError:
+        return None
+
+
+def stopgap_dates(rows, earlier_rows, today):
+    """The stop-gap for GES's due-date bug: ({index in rows: the date to use}, {index: earlier dates, unsure}).
+
+    Records are matched on address, email and name. Under one match, the dates
+    the two exports share pair off first. If one date is left on each side, the
+    record's date moved: when the date now is in the past and the earlier one is
+    later, the earlier one is used. If more are left on a side, nothing is
+    changed, and each date now in the past is returned as unsure, with the
+    earlier dates left over, so none is dropped silently (console standard 8).
+    """
+    before = defaultdict(list)
+    for r in earlier_rows:
+        d = row_day(r)
+        if d:
+            before[record_key(r)].append(d)
+    groups = defaultdict(list)
+    for i, r in enumerate(rows):
+        d = row_day(r)
+        if d:
+            groups[record_key(r)].append((i, d))
+    fixes, unsure = {}, {}
+    for key, items in groups.items():
+        old = list(before.get(key, []))
+        left = []
+        for i, d in items:
+            if d in old:
+                old.remove(d)
+            else:
+                left.append((i, d))
+        if not old:
+            continue
+        if len(left) == 1 and len(old) == 1:
+            i, d = left[0]
+            if d < today and old[0] > d:
+                fixes[i] = old[0]
+        else:
+            unsure.update({i: sorted(old) for i, d in left if d < today})
+    return fixes, unsure
+
+
+def dates_done(log_path, template):
+    """The (due_from, due_to, sent on, folder) ranges dates-log.csv holds for this template."""
+    log_path = Path(log_path)
+    if not log_path.exists():
+        return []
+    with open(log_path, newline='', encoding='utf-8') as f:
+        rows = [r for r in csv.DictReader(f) if r['template'] == template]
+    seen, done = set(), []
+    for r in rows:
+        key = (r['due_from'], r['due_to'])
+        if key not in seen:
+            seen.add(key)
+            done.append((parse_day(r['due_from']), parse_day(r['due_to']), r['time'][:10], r['folder']))
+    return sorted(done)
+
+
+def next_week(dates_log, template):
+    """The 7 days after the last due date sent with this template."""
+    done = dates_done(dates_log, template)
+    if not done:
+        raise Stop(f'no due dates have been sent with template {template} yet; '
+                   'give --due-from and --due-to for the first week')
+    start = max(d_to for _, d_to, _, _ in done) + timedelta(days=1)
+    return start, start + timedelta(days=MAX_DAYS - 1)
+
+
 def prepare(export, due_from, due_to, template_path, out_dir, settings_path,
-            only_email=None, first_name_given=None):
+            only_email=None, first_name_given=None, dates_log=None, allow_overlap=False,
+            greetings_path=None, earlier_export=None, today=None):
     if due_to < due_from:
         raise Stop('--due-to is before --due-from')
+    days = (due_to - due_from).days + 1
+    if days > MAX_DAYS and not only_email:
+        raise Stop(f'{due_from:%d %B} to {due_to:%d %B %Y} is {days} days; one run covers at most '
+                   f'{MAX_DAYS} days of due dates, so Jade is not swamped with calls')
+    template_name = Path(template_path).stem
+    done = dates_done(dates_log or HERE / 'dates-log.csv', template_name)
+    if not only_email and not allow_overlap:
+        for d_from, d_to, sent_on, folder in done:
+            if d_from <= due_to and due_from <= d_to:
+                raise Stop(f'due dates {d_from:%d %B %Y} to {d_to:%d %B %Y} were already sent with '
+                           f'this template on {sent_on} ({folder}); choose dates that do not overlap, '
+                           'or add --allow-overlap to prepare them anyway')
     if first_name_given and not only_email:
         raise Stop('--first-name is only for a run limited to one customer with --only-email')
     out_dir = Path(out_dir)
@@ -149,7 +374,9 @@ def prepare(export, due_from, due_to, template_path, out_dir, settings_path,
     subject_t, body_t = split_template(Path(template_path).read_text(encoding='utf-8'))
 
     rows = read_export(export)
-    in_range, check = [], []
+    today = today or date.today()
+    fixes, unsure = stopgap_dates(rows, read_earlier(earlier_export), today) if earlier_export else ({}, {})
+    in_range, check, restored = [], [], []
     for n, row in enumerate(rows, start=2):  # line 1 is the header
         base = {'export_line': n,
                 'customer': (row.get(COL_CUSTOMER) or '').strip(),
@@ -166,11 +393,23 @@ def prepare(export, due_from, due_to, template_path, out_dir, settings_path,
         except ValueError:
             check.append({**base, 'reason': 'due date unreadable'})
             continue
+        if n - 2 in unsure and any(due_from <= e <= due_to for e in unsure[n - 2]):
+            check.append({**base, 'reason': 'several records at this address under this name and email; '
+                                             'the 28 November export had one due in this range, and which '
+                                             'is which cannot be told'})
+            continue
+        used = fixes.get(n - 2, due)
+        if used != due:
+            restored.append({**base, 'used': used})
+            base['due_date'], due = used.strftime('%d/%m/%Y'), used
         if due_from <= due <= due_to:
             in_range.append((base, due))
 
-    by_email = Counter(b['email'].lower() for b, _ in in_range if b['email'])
-    ready = []
+    greetings = read_greetings(greetings_path or HERE / 'greetings-by-hand.csv')
+    groups = defaultdict(list)
+    for base, due in in_range:
+        groups[base['email'].lower()].append((base, due))
+    ready, by_hand = [], []
     for base, due in in_range:
         email = base['email']
         if not email:
@@ -179,23 +418,43 @@ def prepare(export, due_from, due_to, template_path, out_dir, settings_path,
         if not EMAIL.fullmatch(email):
             check.append({**base, 'reason': 'email address unreadable, or more than one'})
             continue
-        if by_email[email.lower()] > 1:
-            check.append({**base, 'reason': f'same email on {by_email[email.lower()]} properties in this range'})
-            continue
-        first, why = (first_name_given, None) if first_name_given else first_name(base['customer'])
+        group = groups[email.lower()]
+        if len(group) > 1:
+            if group[0][0] is not base:
+                continue  # the group's first row stands for it
+            names = {' '.join(b['customer'].lower().split()) for b, _ in group}
+            months = {(d.year, d.month) for _, d in group}
+            if len(names) > 1 or len(months) > 1:
+                for b, _ in group:
+                    check.append({**b, 'reason': f'same email on {len(group)} properties in this range, '
+                                                 'under different names or months'})
+                continue
+        addresses = [b['job_address'] for b, _ in group]
+        if first_name_given:
+            first, why = first_name_given, None
+        elif email.lower() in greetings:
+            first, why = greetings[email.lower()], None
+            by_hand.append((base, first))
+        else:
+            first, why = first_name(base['customer'])
         if why:
-            check.append({**base, 'reason': why})
+            for b, _ in group:
+                check.append({**b, 'reason': why})
             continue
         ny, nm = months_earlier(due.year, due.month)
         values = {**settings,
+                  'about_properties': about_properties(addresses),
                   'first_name': first,
                   'due_month': month_label(due.year, due.month),
                   'new_month': month_label(ny, nm),
-                  'new_month_name': MONTHS[nm - 1]}
-        ready.append({**base, 'first_name': first,
+                  'new_month_name': MONTHS[nm - 1],
+                  'reminder_month_name': MONTHS[months_earlier(ny, nm, 1)[1] - 1]}
+        ready.append({**base, 'first_name': first, 'job_addresses': addresses,
+                      'due_dates': [d.isoformat() for _, d in group],
+                      'job_address': ' | '.join(addresses),
                       'due_month': values['due_month'], 'new_month': values['new_month'],
                       'subject': render(subject_t, values),
-                      'body': render(body_t, values)})
+                      'body': re.sub(r'\n{3,}', '\n\n', render(body_t, values))})
 
     out_dir.mkdir(parents=True)
     list_cols = ['export_line', 'email', 'first_name', 'customer', 'job_address',
@@ -204,7 +463,9 @@ def prepare(export, due_from, due_to, template_path, out_dir, settings_path,
         w = csv.DictWriter(f, fieldnames=list_cols, extrasaction='ignore')
         w.writeheader()
         w.writerows(ready)
-    check_cols = ['export_line', 'reason', 'customer', 'email', 'job_address', 'due_date']
+    for c in check:
+        c['what_to_do'] = fix_for(c['reason'])
+    check_cols = ['export_line', 'reason', 'what_to_do', 'customer', 'email', 'job_address', 'due_date']
     with open(out_dir / 'check.csv', 'w', newline='', encoding='utf-8') as f:
         w = csv.DictWriter(f, fieldnames=check_cols, extrasaction='ignore')
         w.writeheader()
@@ -213,17 +474,47 @@ def prepare(export, due_from, due_to, template_path, out_dir, settings_path,
         for i, r in enumerate(ready, start=1):
             f.write(f'===== {i} of {len(ready)} =====\n')
             f.write(f'To: {r["email"]}\nSubject: {r["subject"]}\n\n{r["body"]}\n')
-    messages = {'template': Path(template_path).stem,
-                'messages': [{k: r[k] for k in ('export_line', 'email', 'customer', 'subject', 'body')}
+    messages = {'template': template_name,
+                'due_from': due_from.isoformat(), 'due_to': due_to.isoformat(),
+                'only_email': bool(only_email), 'allow_overlap': bool(allow_overlap),
+                'earlier_export': Path(earlier_export).name if earlier_export else None,
+                'messages': [{k: r[k] for k in ('export_line', 'email', 'customer', 'job_addresses',
+                                                'due_dates', 'subject', 'body')}
                              for r in ready]}
     (out_dir / 'messages.json').write_text(json.dumps(messages, indent=1, ensure_ascii=False),
                                            encoding='utf-8')
     in_range_check = [c for c in check if c['reason'] not in ('due date unreadable', 'row has the wrong number of fields')]
     reasons = Counter(c['reason'] for c in check)
-    lines = [f'Prepared {datetime.now():%d %B %Y %H:%M}',
+    held = [c for c in in_range_check]
+    lines = [f'Services done {a_year(due_from, -1):%a %d %B %Y} to {a_year(due_to, -1):%a %d %B %Y} '
+             f'(due {due_from:%a %d %B %Y} to {due_to:%a %d %B %Y})',
+             'HELD BACK in this range: ' + ('none' if not held else f'{len(held)}, in check.csv')]
+    lines += [f'  serviced {serviced(c["due_date"])} | {c["customer"] or "(no name)"} | {c["job_address"]} | {c["reason"]} '
+              f'| {c["what_to_do"]}' for c in sorted(held, key=lambda c: c['export_line'])]
+    if earlier_export:
+        here = [r for r in restored if due_from <= r['used'] <= due_to]
+        lines += [f'Due dates from {Path(earlier_export).name} (stop-gap for GES\'s due-date bug): '
+                  f'{len(here)} in this range ({len(restored)} in the whole export; '
+                  f'{len(unsure)} left alone, unsure, in the whole export)']
+        lines += [f'  {r["customer"] or "(no name)"} | {r["job_address"]} | GES now due {r["due_date"]} '
+                  f'-> used due {r["used"]:%d/%m/%Y} (serviced {a_year(r["used"], -1):%a %d/%m/%Y})'
+                  for r in here]
+    else:
+        lines += ['Stop-gap for GES\'s due-date bug: not used (--earlier-export none)']
+    lines += ['Greetings given by hand (greetings-by-hand.csv): ' + ('none' if not by_hand else '')]
+    lines += [f'  {b["customer"]} | {b["job_address"]} | greeted as {f}' for b, f in by_hand]
+    lines += [f'Greetings, for Phil to scan ({len(ready)}): customer in GES -> greeting']
+    lines += [f'  {r["customer"]} -> Dear {r["first_name"]}' for r in ready]
+    multi = [r for r in ready if len(r['job_addresses']) > 1]
+    lines += ['One email for several properties: ' + ('none' if not multi else '')]
+    lines += [f'  {r["customer"]} | {r["job_address"]}' for r in multi]
+    lines += ['',
+             f'Prepared {datetime.now():%d %B %Y %H:%M}',
              f'Export: {export}',
+             f'Earlier export, for the stop-gap: {earlier_export or "none"}',
              f'Template: {template_path}',
-             f'Due from {due_from:%d %B %Y} to {due_to:%d %B %Y}, both included',
+             f'Due from {due_from:%d %B %Y} to {due_to:%d %B %Y}, both included'
+             + ('; OVERRIDE: --allow-overlap given' if allow_overlap else ''),
              f'Limited to one customer\'s email address: {"yes" if only_email else "no"}'
              + (f'; greeting given by hand: {first_name_given}' if first_name_given else ''),
              f'Rows in the export: {len(rows)}',
@@ -232,6 +523,9 @@ def prepare(export, due_from, due_to, template_path, out_dir, settings_path,
              f'Rows due in that range that need checking: {len(in_range_check)}',
              f'Rows anywhere in the export that could not be read: {len(check) - len(in_range_check)}']
     lines += [f'  {v} {k}' for k, v in reasons.most_common()]
+    lines.append('Due dates already sent with this template: '
+                 + ('none' if not done else ''))
+    lines += [f'  {a:%d %B %Y} to {b:%d %B %Y}, sent {on} ({folder})' for a, b, on, folder in done]
     (out_dir / 'summary.txt').write_text('\n'.join(lines) + '\n', encoding='utf-8')
     return lines
 
@@ -239,17 +533,44 @@ def prepare(export, due_from, due_to, template_path, out_dir, settings_path,
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     p.add_argument('--export', required=True)
-    p.add_argument('--due-from', required=True)
-    p.add_argument('--due-to', required=True)
+    p.add_argument('--due-from')
+    p.add_argument('--due-to')
+    p.add_argument('--serviced-from', help='in place of --due-from: the first service date (a year before)')
+    p.add_argument('--serviced-to', help='in place of --due-to: the last service date (a year before)')
+    p.add_argument('--next-week', action='store_true',
+                   help='the 7 days after the last due date sent, in place of --due-from and --due-to')
+    p.add_argument('--allow-overlap', action='store_true',
+                   help='the override: prepare due dates already sent (the sent log still skips those sent)')
     p.add_argument('--template', required=True)
-    p.add_argument('--out', required=True)
+    p.add_argument('--out', help='default out/<template>_<from>_to_<to>')
     p.add_argument('--settings', default=str(HERE / 'settings.local.json'))
     p.add_argument('--only-email', help='a test: only the rows with this email address')
     p.add_argument('--first-name', help='with --only-email: the greeting\'s name, given by hand')
+    p.add_argument('--dates-log', default=str(HERE / 'dates-log.csv'))
+    p.add_argument('--greetings', default=str(HERE / 'greetings-by-hand.csv'))
+    p.add_argument('--earlier-export', default=str(STOPGAP_EXPORT),
+                   help='the stop-gap for GES\'s due-date bug (default: the 28 November 2026 export); none to stop it')
     a = p.parse_args(argv)
+    earlier = None if a.earlier_export.lower() == 'none' else a.earlier_export
     try:
-        lines = prepare(a.export, parse_day(a.due_from), parse_day(a.due_to),
-                        a.template, a.out, a.settings, a.only_email, a.first_name)
+        if a.serviced_from or a.serviced_to:
+            if not (a.serviced_from and a.serviced_to) or a.due_from or a.due_to or a.next_week:
+                raise Stop('give --serviced-from and --serviced-to together, and without the due dates '
+                           'or --next-week')
+            a.due_from = a_year(parse_day(a.serviced_from), 1).isoformat()
+            a.due_to = a_year(parse_day(a.serviced_to), 1).isoformat()
+        if a.next_week:
+            if a.due_from or a.due_to:
+                raise Stop('give either --next-week or --due-from and --due-to, not both')
+            due_from, due_to = next_week(a.dates_log, Path(a.template).stem)
+        elif a.due_from and a.due_to:
+            due_from, due_to = parse_day(a.due_from), parse_day(a.due_to)
+        else:
+            raise Stop('give --due-from and --due-to, or --next-week')
+        out = a.out or str(HERE / 'out' / f'{Path(a.template).stem}_{due_from}_to_{due_to}')
+        lines = prepare(a.export, due_from, due_to, a.template, out, a.settings,
+                        a.only_email, a.first_name, a.dates_log, a.allow_overlap, a.greetings, earlier)
+        lines.append(f'Folder: {out}')
     except Stop as e:
         print(f'STOPPED: {e}', file=sys.stderr)
         return 1

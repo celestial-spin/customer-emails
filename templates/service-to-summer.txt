@@ -2,11 +2,13 @@ Subject: Your next boiler service: could we move it to {{new_month}}?
 
 Dear {{first_name}},
 
+{{about_properties}}
+
 Your next boiler service with us is due in {{due_month}}. We would like to suggest moving it to {{new_month}}, and keeping it in {{new_month_name}} every year after that.
 
 Why we are asking
 
-The rules on gas leaks have recently changed. There is now zero tolerance for any leak on gas pipework, and less tolerance for a leak from an appliance. A minor leak that used to be acceptable now means we must turn off your gas until it is repaired.
+The rules on gas leaks have recently changed. There is now zero tolerance for any leak on gas pipework, and reduced tolerance for a leak from an appliance. A minor leak that used to be acceptable now means we must turn off your gas until it is repaired.
 
 If that happens in winter, it means no heating or hot water from your boiler at the time of year you need them most. It is also when every heating engineer, us included, is at their busiest, so a repair can take longer to arrange. Found in {{new_month_name}}, the same leak is far less trouble for you.
 
@@ -16,8 +18,8 @@ Your boiler's warranty, some home insurance policies and landlords' gas safety c
 
 What to do
 
-- If you have next year's diary to hand, reply to this email or ring the office on {{office_phone}}, and we will book a date in {{new_month}} now.
-- If not, just reply "yes" and we will move your service date to {{new_month}}. You will get our usual reminder before it is due.
+- If you have next year's diary to hand, please ring the office on {{office_phone}}, and we will book a date in {{new_month}} now.
+- Alternatively, just reply with a YES to this email and we will update our records so that you will get an automated reminder in {{reminder_month_name}}.
 - If you would rather keep {{due_month}}, there is no need to do anything.
 
 Kind regards,

@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Service moves: conversion by original due date</title>
+<!-- Made by customer-emails/conversion.py from templates/conversion-chart.html. Rebuilt from
+     scratch on every run: do not edit this copy. -->
+<style>
+  .viz-root {
+    color-scheme: light;
+    --page: #f9f9f9; --surface: #ffffff;
+    --ink: #191919; --ink-2: #666666;
+    --grid: #e7e7e7; --axis: #c2c2c2; --ring: rgba(11,11,11,0.10);
+    --s1: #257de0; --s2: #f47230; --s3: #00b894;
+  }
+  @media (prefers-color-scheme: dark) {
+    .viz-root {
+      color-scheme: dark;
+      --page: #0b0b0b; --surface: #191919;
+      --ink: #efefef; --ink-2: #9c9c9c;
+      --grid: #303030; --axis: #474747; --ring: rgba(255,255,255,0.10);
+      --s1: #338ced; --s2: #e76624; --s3: #00a888;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; }
+  .viz-root { background: var(--page); color: var(--ink); min-height: 100vh;
+    font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; padding: 24px; }
+  .wrap { max-width: 1080px; margin: 0 auto; }
+  h1 { font-size: 20px; font-weight: 600; margin: 0 0 4px; }
+  .sub { color: var(--ink-2); margin: 0 0 16px; }
+  .tiles { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
+  .tile { background: var(--surface); border: 1px solid var(--ring); border-radius: 8px; padding: 12px 16px; min-width: 160px; }
+  .tile .v { font-size: 24px; font-weight: 600; }
+  .tile .l { color: var(--ink-2); font-size: 13px; }
+  .toggles { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+  .toggles button { display: inline-flex; align-items: center; gap: 8px; font: inherit; color: var(--ink);
+    background: var(--surface); border: 1px solid var(--ring); border-radius: 999px; padding: 6px 12px; cursor: pointer; }
+  .toggles button[aria-pressed="false"] { color: var(--ink-2); opacity: 0.6; }
+  .toggles button[aria-pressed="false"] .key { opacity: 0.3; }
+  .key { width: 18px; height: 0; border-top: 2px solid; display: inline-block; position: relative; }
+  .key.dot::after { content: ""; position: absolute; left: 5px; top: -5px; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+  .card { background: var(--surface); border: 1px solid var(--ring); border-radius: 8px; padding: 12px 12px 4px; position: relative; }
+  .panel-title { color: var(--ink-2); font-size: 13px; margin: 4px 0 0 4px; }
+  .panel[hidden] { display: none; }
+  .panel + .panel { margin-top: 12px; }
+  svg { display: block; width: 100%; overflow: visible; }
+  svg text { fill: var(--ink-2); font-size: 12px; font-variant-numeric: tabular-nums; }
+  .grid line { stroke: var(--grid); stroke-width: 1; }
+  .baseline { stroke: var(--axis); stroke-width: 1; }
+  .cross { stroke: var(--ink-2); stroke-width: 1; }
+  .tip { position: absolute; pointer-events: none; background: var(--surface); border: 1px solid var(--ring);
+    border-radius: 8px; padding: 8px 10px; box-shadow: 0 4px 16px rgba(0,0,0,0.12); font-size: 13px; min-width: 210px; z-index: 2; }
+  .tip .d { font-weight: 600; margin-bottom: 4px; }
+  .tip .row { display: flex; align-items: center; gap: 8px; }
+  .tip .row b { min-width: 52px; }
+  .tip .row span { color: var(--ink-2); }
+  .tip .n { color: var(--ink-2); margin-top: 4px; }
+  .notes { color: var(--ink-2); font-size: 13px; margin-top: 16px; }
+  .notes p { margin: 4px 0; }
+  details { margin-top: 16px; }
+  summary { cursor: pointer; color: var(--ink-2); }
+  table { border-collapse: collapse; margin-top: 8px; background: var(--surface); font-variant-numeric: tabular-nums; }
+  th, td { padding: 4px 10px; border-bottom: 1px solid var(--grid); text-align: right; }
+  th:first-child, td:first-child { text-align: left; }
+  th { color: var(--ink-2); font-weight: 600; }
+  .empty { background: var(--surface); border: 1px solid var(--ring); border-radius: 8px; padding: 24px; color: var(--ink-2); }
+</style>
+</head>
+<body>
+<div class="viz-root"><div class="wrap">
+  <h1>Services moved to summer: conversion</h1>
+  <p class="sub" id="sub"></p>
+  <div class="tiles" id="tiles"></div>
+  <div id="body">
+    <div class="toggles" id="toggles" role="group" aria-label="Lines shown"></div>
+    <div class="card" id="card" tabindex="0" aria-label="Chart. Use the left and right arrow keys to step through the days.">
+      <div class="panel" id="panel-rate"><div class="panel-title">Conversion rate (% of properties emailed whose service has moved)</div><svg id="svg-rate" height="260"></svg></div>
+      <div class="panel" id="panel-total"><div class="panel-title">Properties rescheduled, running total</div><svg id="svg-total" height="190"></svg></div>
+      <div class="tip" id="tip" hidden></div>
+    </div>
+  </div>
+  <div class="notes">
+    <p>Along the bottom: the date each service was <b>originally</b> due, not the day the customer replied. A late yes is added to its original day, so every run recounts from the start and earlier days can rise.</p>
+    <p>Rolling week: the 7 days ending on that day, properties rescheduled over properties emailed. A property counts as rescheduled once its due date in GES is in the new month. Days nearest the right were emailed most recently and have had the least time to reply.</p>
+    <p id="left-out"></p>
+  </div>
+  <details id="table-wrap"><summary>Show the figures as a table</summary><table id="table"></table></details>
+</div></div>
+<script>
+const DATA = /*DATA*/null;
+const SERIES = [
+  { key: 'week_pct', label: 'Rolling week %', panel: 'rate', color: 'var(--s1)', dots: false },
+  { key: 'daily_pct', label: 'Daily %', panel: 'rate', color: 'var(--s2)', dots: true },
+  { key: 'total_rescheduled', label: 'Total rescheduled', panel: 'total', color: 'var(--s3)', dots: false },
+];
+const NS = 'http://www.w3.org/2000/svg';
+const M = { l: 44, r: 16, t: 12, b: 26 };
+const STORE = 'ahs-conversion-lines';
+let shown = { week_pct: true, daily_pct: true, total_rescheduled: true };
+try { Object.assign(shown, JSON.parse(localStorage.getItem(STORE) || '{}')); } catch (e) {}
+let hover = null;
+
+const fmtDay = (iso, year) => new Date(iso + 'T12:00:00').toLocaleDateString('en-GB',
+  year ? { day: 'numeric', month: 'short', year: 'numeric' } : { day: 'numeric', month: 'short' });
+const el = (tag, attrs, parent) => { const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; };
+const html = (tag, text, parent) => { const e = document.createElement(tag);
+  if (text !== undefined) e.textContent = text; if (parent) parent.appendChild(e); return e; };
+// About four gridlines at round steps; counts step in whole numbers.
+function scale(top, floor, steps) { const raw = Math.max(top, floor) / 4;
+  const p = Math.pow(10, Math.floor(Math.log10(raw)));
+  const step = steps.map(m => m * p).find(s => s >= raw) || 10 * p;
+  return { max: step * Math.ceil(Math.max(top, floor) / step), step }; }
+
+function header() {
+  const d = DATA;
+  document.getElementById('sub').textContent =
+    `Built ${fmtDay(d.built, true)} from ${d.export}. Template: ${d.template}.`;
+  const tiles = document.getElementById('tiles');
+  const tile = (v, l) => { const t = html('div', undefined, tiles); t.className = 'tile';
+    html('div', v, t).className = 'v'; html('div', l, t).className = 'l'; };
+  tile(String(d.emailed), 'properties emailed');
+  tile(String(d.rescheduled), 'rescheduled');
+  tile(d.emailed ? (Math.round(1000 * d.rescheduled / d.emailed) / 10) + '%' : '–', 'conversion so far');
+  const c = d.counts;
+  document.getElementById('left-out').textContent =
+    `Of the ${d.emailed}: ${c['rescheduled']} moved to the new month, ${c['rescheduled, serviced']} serviced in it already, ` +
+    `${c['kept']} still in their old month, ${c['other move']} moved to some other date and ${c['not found']} not found in the export ` +
+    `(those two are not counted; the list is in customer-emails/out/conversion/summary.txt).` +
+    (d.no_date ? ` ${d.no_date} test emails with no due date are left out.` : '');
+}
+
+function toggles() {
+  const box = document.getElementById('toggles');
+  for (const s of SERIES) {
+    const b = html('button', undefined, box); b.type = 'button';
+    b.setAttribute('aria-pressed', String(shown[s.key]));
+    const k = html('span', undefined, b); k.className = 'key' + (s.dots ? ' dot' : ''); k.style.color = s.color;
+    k.style.borderTopColor = s.color;
+    html('span', s.label, b);
+    b.addEventListener('click', () => { shown[s.key] = !shown[s.key];
+      b.setAttribute('aria-pressed', String(shown[s.key]));
+      try { localStorage.setItem(STORE, JSON.stringify(shown)); } catch (e) {}
+      draw(); });
+  }
+}
+
+function drawPanel(svg, series, yMax, yStep, fmtY) {
+  while (svg.firstChild) svg.removeChild(svg.firstChild);
+  const days = DATA.days, n = days.length;
+  const W = svg.clientWidth || 800, H = +svg.getAttribute('height');
+  const iw = W - M.l - M.r, ih = H - M.t - M.b;
+  const x = i => M.l + (n === 1 ? iw / 2 : i * iw / (n - 1));
+  const y = v => M.t + ih - (v / yMax) * ih;
+  const g = el('g', { class: 'grid' }, svg);
+  for (let v = 0; v <= yMax + 1e-9; v += yStep) {
+    if (v) el('line', { x1: M.l, x2: W - M.r, y1: y(v), y2: y(v) }, g);
+    const t = el('text', { x: M.l - 8, y: y(v) + 4, 'text-anchor': 'end' }, svg); t.textContent = fmtY(v); }
+  el('line', { class: 'baseline', x1: M.l, x2: W - M.r, y1: y(0), y2: y(0) }, svg);
+  const step = Math.max(1, Math.ceil(n / Math.max(2, Math.floor(iw / 70))));
+  for (let i = 0; i < n; i += step) {
+    const t = el('text', { x: x(i), y: H - 6, 'text-anchor': 'middle' }, svg);
+    t.textContent = fmtDay(days[i].original_due_date, i === 0); }
+  for (const s of series) {
+    let d = '', pen = false;
+    days.forEach((r, i) => { const v = r[s.key];
+      if (v === null || v === undefined) { if (!s.dots) pen = false; return; }
+      d += (pen ? 'L' : 'M') + x(i).toFixed(1) + ',' + y(v).toFixed(1); pen = true; });
+    el('path', { d, fill: 'none', stroke: s.color, 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }, svg);
+    if (s.dots) days.forEach((r, i) => { const v = r[s.key]; if (v === null || v === undefined) return;
+      el('circle', { cx: x(i), cy: y(v), r: 4, fill: s.color, stroke: 'var(--surface)', 'stroke-width': 2 }, svg); });
+  }
+  if (hover !== null) el('line', { class: 'cross', x1: x(hover), x2: x(hover), y1: M.t, y2: M.t + ih }, svg);
+  svg.onpointermove = e => { const r = svg.getBoundingClientRect();
+    const i = n === 1 ? 0 : Math.round((e.clientX - r.left - M.l) / iw * (n - 1));
+    setHover(Math.min(n - 1, Math.max(0, i)), e.clientX, e.clientY); };
+  svg.onpointerleave = () => setHover(null);
+}
+
+function draw() {
+  const rate = SERIES.filter(s => s.panel === 'rate' && shown[s.key]);
+  const total = SERIES.filter(s => s.panel === 'total' && shown[s.key]);
+  const pr = document.getElementById('panel-rate'), pt = document.getElementById('panel-total');
+  pr.hidden = !rate.length; pt.hidden = !total.length;
+  if (rate.length) {
+    const top = Math.max(0, ...DATA.days.flatMap(r => rate.map(s => r[s.key] || 0)));
+    const sc = shown.daily_pct ? { max: 100, step: 25 } : scale(top, 10, [1, 2, 2.5, 5, 10]);
+    if (sc.max > 100) { sc.max = 100; sc.step = 25; }
+    drawPanel(document.getElementById('svg-rate'), rate, sc.max, sc.step, v => (Math.round(v * 10) / 10) + '%'); }
+  if (total.length) {
+    const top = Math.max(0, ...DATA.days.map(r => r.total_rescheduled));
+    const sc = scale(top, 4, [1, 2, 5, 10]);
+    drawPanel(document.getElementById('svg-total'), total, sc.max, sc.step, v => String(Math.round(v))); }
+}
+
+function setHover(i, cx, cy) {
+  hover = i; draw();
+  const tip = document.getElementById('tip'), card = document.getElementById('card');
+  if (i === null) { tip.hidden = true; return; }
+  const r = DATA.days[i];
+  while (tip.firstChild) tip.removeChild(tip.firstChild);
+  html('div', fmtDay(r.original_due_date, true) + ' (originally due)', tip).className = 'd';
+  for (const s of SERIES) { if (!shown[s.key]) continue;
+    const row = html('div', undefined, tip); row.className = 'row';
+    const k = html('i', undefined, row); k.className = 'key'; k.style.borderTopColor = s.color;
+    const v = r[s.key];
+    html('b', v === null ? '–' : (s.panel === 'rate' ? v + '%' : String(v)), row);
+    html('span', s.label, row); }
+  html('div', `That day: ${r.rescheduled} of ${r.emailed} rescheduled`, tip).className = 'n';
+  html('div', `Rolling week: ${r.week_rescheduled} of ${r.week_emailed}`, tip).className = 'n';
+  if (r.sent_on.length) html('div', 'Emailed on ' + r.sent_on.map(s => fmtDay(s, true)).join(', '), tip).className = 'n';
+  tip.hidden = false;
+  const box = card.getBoundingClientRect();
+  let left = (cx === undefined ? box.width / 2 : cx - box.left) + 14, top = (cy === undefined ? 40 : cy - box.top) + 14;
+  if (left + tip.offsetWidth > box.width) left -= tip.offsetWidth + 28;
+  if (top + tip.offsetHeight > box.height) top = box.height - tip.offsetHeight - 4;
+  tip.style.left = Math.max(0, left) + 'px'; tip.style.top = Math.max(0, top) + 'px';
+}
+
+function table() {
+  const t = document.getElementById('table');
+  const head = html('tr', undefined, html('thead', undefined, t));
+  for (const h of ['Originally due', 'Emailed', 'Rescheduled', 'Daily %', 'Rolling week %', 'Total rescheduled'])
+    html('th', h, head);
+  const tb = html('tbody', undefined, t);
+  for (const r of DATA.days) { if (!r.emailed) continue;
+    const tr = html('tr', undefined, tb);
+    for (const v of [fmtDay(r.original_due_date, true), r.emailed, r.rescheduled,
+                     r.daily_pct === null ? '–' : r.daily_pct + '%', r.week_pct === null ? '–' : r.week_pct + '%',
+                     r.total_rescheduled]) html('td', String(v), tr); }
+}
+
+header();
+if (!DATA.days.length) {
+  const b = document.getElementById('body'); while (b.firstChild) b.removeChild(b.firstChild);
+  html('div', 'Nothing has been sent yet, so there is nothing to chart. Run conversion.py again after a send.', b).className = 'empty';
+  document.getElementById('table-wrap').hidden = true;
+} else {
+  toggles(); draw(); table();
+  const card = document.getElementById('card');
+  card.addEventListener('keydown', e => {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    e.preventDefault();
+    const n = DATA.days.length, i = hover === null ? 0 : hover + (e.key === 'ArrowRight' ? 1 : -1);
+    setHover(Math.min(n - 1, Math.max(0, i))); });
+  card.addEventListener('blur', () => setHover(null));
+  window.addEventListener('resize', draw);
+}
+</script>
+</body>
+</html>
