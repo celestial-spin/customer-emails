@@ -51,8 +51,10 @@ that email address comes up.
 
 Several properties, one email address (a landlord, say): when they are due in
 the same run, under the same customer name and in the same month, they go in
-one email that names them, through {{about_properties}} (empty for one
-property). The sent log records each property, so a property due in a later
+one email that names them, through {{about_properties}}. One property is
+named too ("This email is about the boiler at 17 A Road NG1 1AA.", Phil,
+7 December 2026), so a reply that quotes the email shows Jade which record it
+is: GES cannot be searched by email address, and a name alone can be ambiguous. The sent log records each property, so a property due in a later
 week still gets its own email then.
 
 GES's due-date bug (2 December 2026): a code change GES released too early
@@ -188,8 +190,9 @@ def read_greetings(path):
 
 
 def about_properties(addresses):
-    if len(addresses) < 2:
-        return ''
+    addresses = [' '.join(a.split()) for a in addresses]  # 33 in the export have double spaces
+    if len(addresses) == 1:
+        return f'This email is about the boiler at {addresses[0]}.'
     listed = ', '.join(addresses[:-1]) + ' and ' + addresses[-1]
     return f'This email is about your properties at {listed}, whose services are due in the same month.'
 

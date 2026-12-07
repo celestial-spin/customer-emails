@@ -55,6 +55,11 @@ Its first use: asking customers to move their yearly boiler service from winter 
   the services' dates. The logs and `messages.json` keep due dates. The test is Monday
   2 November 2026's services (4 emails); then Tuesday 3 to Sunday 8 November 2026 by
   service date; then `--next-week` keeps to Monday-to-Sunday service weeks.
+- **Each email names the property** (Phil, 7 December 2026): "This email is about the
+  boiler at 17 A Road NG1 1AA." A reply shows Jade only the customer's email address,
+  GES cannot be searched by email address, and a name alone can be ambiguous; a reply
+  that quotes the email shows the address. From the tranche after the test (the test's
+  4 emails did not name it).
 - **Greeted by first name** (Phil, 6 December 2026): "Dear John". Phil asked for "Dear
   [surname]", but none of the 1,913 names in GES's export has a title (Mr, Mrs), so it
   would mean guessing titles from first names; he chose the first name. A greeting given
@@ -127,6 +132,7 @@ for sending) and `summary.txt` into a new folder. Its opening notes say what it 
 python3 send.py out/<folder>                         # sends nothing; counts what is waiting
 python3 send.py out/<folder> --test                  # the first email, to the office mailbox only
 python3 send.py out/<folder> --send --expect <N>     # to the customers, 75 seconds apart
+python3 replies.py                                   # who has replied, and how to find them in GES
 ```
 
 ```
@@ -177,8 +183,8 @@ is done only on Phil's word for that folder.
    mark (earlier, so nobody goes past 12 months); conversion.py counts a date one day
    from the original as "said no", not counted and listed. Email replies: anyone who
    replied but whose date is unchanged goes on a list for Jade to check (a yes may have
-   been missed) and gets no reminder. How the replies are gathered (the office mailbox
-   read by the tool, if Zoho allows; a list Jade keeps of calls) is not yet decided.
+   been missed) and gets no reminder. Email replies are read by `replies.py` (built
+   7 December 2026; see Replies). No list of calls: a no by phone is the one-day mark.
    The tool can read the office mailbox (6 December 2026): Phil turned on IMAP Access in
    Zoho Mail (Settings, Mail Accounts, the address, IMAP; Auto-Expunge and Include
    Archived emails left off), and a read-only login to imappro.zoho.eu:993 worked.
@@ -217,6 +223,22 @@ each fresh export. Nothing has been sent yet (6 December 2026), so the page says
 
 The sent log keeps each property's original due date (`due_dates`, from 6 December
 2026), which `prepare.py` puts in `messages.json`; `send.py` refuses a folder without them.
+
+## Replies (Phil, 7 December 2026)
+
+`replies.py` reads the office mailbox and lists every reply to the emails with the
+customer's name, job address, service date and due date, and the due date in the newest
+export, so Jade can find the record in GES (which cannot be searched by email address).
+It opens every folder read-only and never marks, moves or deletes anything; Sent, Drafts
+and Templates are skipped. It matches a reply by sender, treating gmail.com and
+googlemail.com as one (the test's second yes came from the other), and lists a reply to
+the same subject from an address not emailed for matching by hand. Its summary
+(`out/replies/summary.txt`) has four parts: replied with the due date not changed (a yes
+to enter, a no or question to answer, or a yes missed), replied and changed, replies from
+addresses not emailed, and no reply yet. "Changed" is only as fresh as the export. Its
+opening notes give the rules.
+
+The test (6 December 2026): 2 of the 4 replied yes the same day.
 
 ## The workload analysis (28 November 2026)
 

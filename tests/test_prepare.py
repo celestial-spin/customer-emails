@@ -239,7 +239,7 @@ class EndToEnd(unittest.TestCase):
         self.assertEqual(gil['due_dates'], ['2027-11-02', '2027-11-03'])
         self.assertEqual(ann['due_dates'], ['2027-11-04'])
         self.assertIn('your properties at 1 A Road and 2 B Road', gil['body'])
-        self.assertEqual(ann['body'], 'Dear Ann,\n\nDue November 2027.\n')
+        self.assertEqual(ann['body'], 'Dear Ann,\n\nThis email is about the boiler at 3 C Road.\n\nDue November 2027.\n')
 
     def test_one_email_under_different_names_is_held_back(self):
         export = self.export([['02/11/2027', '1 A Road', 'Gil Hart', '', 'gil@example.com'],
