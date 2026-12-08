@@ -166,10 +166,13 @@ is done only on Phil's word for that folder.
 
 1. The trial. The test went to the customers on 6 December 2026: the 4 whose services
    were on Monday 2 November 2026 (`out/trial-test-serviced-2026-11-02`, in sent-log.csv
-   and dates-log.csv). Next, on Phil's word: services Tuesday 3 to Sunday 8 November 2026
-   (`--serviced-from 2026-11-03 --serviced-to 2026-11-08`, a new folder from the newest
-   export, its count given when prepared, including the surgery the stop-gap put back, greeted by hand),
-   then `--next-week`. The week 1 and week 2 folders made before the test are marked
+   and dates-log.csv). Then services Tuesday 3 November (5 emails, 7 December 2026) and
+   Wednesday 4 to Sunday 8 November 2026 (12 emails, 8 December 2026,
+   `out/trial-serviced-2026-11-04_to_2026-11-08`). Phil's own house, recorded in GES under
+   the firm's name, is held back and left out (Phil, 8 December 2026). Next, on Phil's
+   word: `--next-week`, services from Monday 9 November 2026. A "service date" is the due
+   date less a year, not read from a gas record: two "weekend services" were a customer
+   invoiced on 26 October and one with no invoice (8 December 2026). The week 1 and week 2 folders made before the test are marked
    superseded and are not sent. The password is in the
    Keychain and the test reached the office Inbox and Sent (2 December 2026). Each send
    waits on Phil's word for that folder; the week after week 1 is the recommended gap.
