@@ -15,8 +15,8 @@ Read CLAUDE.md (it loads by itself), then this.
   answer (`respond.py --email-changed`, built today).
 - **Logs on disk, rows at close:** sent-log.csv 21, dates-log.csv 3, responses-log.csv 9,
   greetings-by-hand.csv 4. If any is lower, stop and tell Phil.
-- **Backup:** Time Machine's drive was not plugged in at close, so these logs were on this
-  Mac only. Ask Phil whether a backup has run since.
+- **Backup:** Time Machine ran 8 December 2026 at 17:38 (the Seagate drive); the five
+  files above and settings.local.json in it are identical to those on disk.
 - **Tests:** 76, all OK.
 
 ## Waiting on
