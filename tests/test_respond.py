@@ -142,6 +142,17 @@ class Respond(unittest.TestCase):
         _, out, _ = self.run_it('--address', '2 B Road', '--reminder', '--new-due', '2027-05-31')
         self.assertIn('late April 2027', out)
 
+    def test_email_changed_copies_in_the_new_address(self):
+        code, out, _ = self.run_it('--address', '1 A Road', '--email-changed', 'ann.new@example.com', '--send')
+        self.assertEqual(code, 0)
+        msg = FakeSMTP.sent[0]
+        self.assertEqual((msg['To'], msg['Cc']), ('madeupann@googlemail.com', 'ann.new@example.com'))
+        self.assertEqual(msg['In-Reply-To'], '<r1@mail.example>')
+        self.assertIn('we will email you at ann.new@example.com', msg.get_content())
+        with open(self.responses, newline='', encoding='utf-8') as f:
+            row = next(csv.DictReader(f))
+        self.assertEqual((row['kind'], row['to']), ('email-changed', 'madeupann@googlemail.com; cc ann.new@example.com'))
+
     def test_address_must_match_one(self):
         code, _, err = self.run_it('--address', 'Road', '--reminder')
         self.assertEqual(code, 1)

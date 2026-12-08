@@ -137,6 +137,7 @@ python3 send.py out/<folder> --test                  # the first email, to the o
 python3 send.py out/<folder> --send --expect <N>     # to the customers, 75 seconds apart
 python3 replies.py                                   # who has replied, and how to find them in GES
 python3 respond.py --address "17 A Road" --reminder  # the answer to a yes; add --send on Phil's word
+python3 respond.py --address "17 A Road" --email-changed new@example.com   # their email changed in GES
 ```
 
 ```
@@ -181,6 +182,11 @@ is done only on Phil's word for that folder.
    (15, 13, 16, 18 and 5 due in the 28 November export). Then `--next-week` from 15
    November.
 3. The count: `python3 conversion.py` after each fresh export (section Conversion).
+   **A duplicate record** (8 December 2026): one property emailed (serviced Sunday
+   8 November 2026) has two rows in the export, the old one due November 2025, both with
+   the same email, so replies.py and conversion.py cannot tell which is current and show
+   it as not found. Phil was advised that Jade archive or delete the old record in GES;
+   if that cannot be done, the tool could skip rows already past due when the email went.
 3a. **Reminder texts, later, not in the trial** (Phil, 6 December 2026): a short text to
    customers emailed who have not replied, about two weeks after the email, so the trial
    measures the email alone. Not replied = due date not moved in a fresh export (as
@@ -209,7 +215,8 @@ is done only on Phil's word for that folder.
    Baxi needs) of the customers who moved. Baxi's area rep suggested an email making the
    case; Phil's email (7 December 2026) asks Baxi which details it needs to find each
    boiler and whether it can update in bulk, offering one list at the end of the winter.
-   Waiting on Baxi's answer;
+   The email's final text is `~/Desktop/prompts-2026-12-07/baxi-email.txt` (Phil
+   deletes those folders once used). Waiting on Baxi's answer;
    the list is built only from what Baxi says it needs.
 4. **The financial impact** (Phil, 28 November 2026): once the trial has run, use its
    take-up and the workload analysis below to forecast what moving winter services to
@@ -253,7 +260,9 @@ to enter, a no or question to answer, or a yes missed), replied and changed, rep
 addresses not emailed, and no reply yet. "Changed" is only as fresh as the export. Its
 opening notes give the rules.
 
-The test (6 December 2026): 2 of the 4 replied yes the same day.
+The test (6 December 2026): 2 of the 4 replied yes the same day. By 8 December 2026:
+8 of the 21 emailed had replied, all yes, all asking for the reminder; 5 of the 12 sent
+that morning replied within two hours.
 
 **Answering a yes** (Phil, 7 December 2026): `respond.py`, wording in
 `templates/responses/`. A yes either asks to book a date or asks for a reminder:
@@ -273,6 +282,10 @@ The test (6 December 2026): 2 of the 4 replied yes the same day.
   20 May 2027), which is what the tool assumes. He may later bring some forward further to
   keep August light, around the summer holidays; he will say so, and then each such
   answer needs `--new-due`, and the first email's "about six months" may need a look.
+- `--email-changed NEW`: the customer asked for their email address to be changed and
+  Jade has changed it in GES; they are told so, with NEW copied in (Phil, 8 December
+  2026). The tool still knows them by the address emailed (sent-log.csv), so a later
+  reply from NEW shows under "replies from an address not emailed", matched by hand.
 It answers the customer's latest email reply, in the same thread and to the address they
 replied from, or emails the address emailed if they rang. Without `--send` it only shows
 the email. **Sent only once Phil says the diary or the due date has been changed in GES.**
@@ -299,10 +312,15 @@ with that day's export (`out/workload-2026-11-28-invoices-28nov/`), 24 had none:
 November 2026 and 22 from December 2025 to October 2026, listed in its
 `no-invoice-found.txt` for Phil or Jade to look up in GES.
 
-## How a session ends
+## How a session starts and ends
 
-`CLOSE.md`, five steps. A session starts from `handovers/next-session-prompt.md`, which
-the last close wrote.
+**At the start of every session here:** read `handovers/next-session-prompt.md` (the last
+close wrote it), check its figures, folders and log row counts against disk before acting
+(invariant 8), and tell Phil anything that does not match.
+
+**When Phil says "close"** (or "end the session", "wrap up"): `CLOSE.md`, six steps. It
+puts everything of value from the session where the next one will find it (Phil,
+8 December 2026: no loss of data, context or process between sessions).
 
 ## Run-time files
 

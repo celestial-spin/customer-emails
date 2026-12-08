@@ -6,6 +6,7 @@
   python3 respond.py --address "17 A Road" --reminder --test          # to the office mailbox only
   python3 respond.py --address "2 B Road" --booked 2027-05-12 --time "in the morning" --send
   python3 respond.py --address "2 B Road" --not-available "Wednesday 12 May" --send
+  python3 respond.py --address "2 B Road" --email-changed new.address@example.com --send
 
 Phil, 7 December 2026: a customer who says yes either asks to book a date or asks
 for a reminder. Once Phil says the diary or the due date has been changed in GES
@@ -22,8 +23,11 @@ customer is told, by email, from the office mailbox:
                                 late in a month ("late March 2027"). The new due date is
                                 --new-due, the date Jade set, or else the old due
                                 date six months earlier.
+  --email-changed NEW           the customer asked for their email address to be
+                                changed, and Jade has changed it in GES: they are
+                                told so, with NEW copied in (Phil, 8 December 2026)
 The wording is in templates/responses/ (booked.txt, not-available.txt,
-reminder.txt); a slot with no value stops it.
+reminder.txt, email-changed.txt); a slot with no value stops it.
 
 1. Finds the property among those emailed (sent-log.csv) by --address (part of
    the job address, capitals and spacing ignored) or --email; it must match one.
@@ -146,6 +150,9 @@ def values_for(a, prop, settings, first):
     if a.not_available:
         values['requested'] = a.not_available.strip()
         return 'not-available', values, values['requested']
+    if a.email_changed:
+        values['new_email'] = a.email_changed.strip()
+        return 'email-changed', values, f'email changed to {values["new_email"]}'
     values['reminder_when'] = reminder_when(new_due)
     return 'reminder', values, f'new due {new_due:%d/%m/%Y}; reminder {values["reminder_when"]}'
 
@@ -160,6 +167,7 @@ def main(argv=None, smtp_factory=smtplib.SMTP_SSL, imap_factory=replies.connect,
     kind.add_argument('--booked', metavar='YYYY-MM-DD', help='booked for this date')
     kind.add_argument('--not-available', metavar='TEXT', help='the date asked for, as the customer put it')
     kind.add_argument('--reminder', action='store_true', help='no date asked for: tell them when the reminder comes')
+    kind.add_argument('--email-changed', metavar='NEW', help='their email address is changed in GES to NEW; NEW is copied in')
     p.add_argument('--time', help='with --booked: "in the morning", say')
     p.add_argument('--new-due', metavar='YYYY-MM-DD', help='the new due date Jade set (default: six months earlier)')
     p.add_argument('--send', action='store_true', help='send it (without, it is only shown)')
@@ -197,8 +205,11 @@ def main(argv=None, smtp_factory=smtplib.SMTP_SSL, imap_factory=replies.connect,
             except Exception:  # noqa: BLE001 - logging out is a courtesy
                 pass
         to = reply[0] if reply else prop['email']
+        cc = values.get('new_email', '')
         print(f'To: {to}' + ('  (the address they replied from)' if reply and to != prop['email'] else '')
               + ('' if reply else '  (no email reply found: a new email, not a reply)'))
+        if cc:
+            print(f'Cc: {cc}')
         print(f'Subject: {subject}\n')
         print(body)
         if a.test:
@@ -213,10 +224,13 @@ def main(argv=None, smtp_factory=smtplib.SMTP_SSL, imap_factory=replies.connect,
             print('Nothing sent. Add --send once the diary or the due date has been changed in GES.')
             return 0
         msg = send.build(settings, to, subject, body)
+        if cc:
+            msg['Cc'] = cc
         if reply and reply[1]:
             msg['In-Reply-To'] = reply[1]
             msg['References'] = (reply[2] + ' ' + reply[1]).strip()
-        row = {'time': now().isoformat(timespec='seconds'), 'kind': kind_, 'email': prop['email'], 'to': to,
+        row = {'time': now().isoformat(timespec='seconds'), 'kind': kind_, 'email': prop['email'],
+               'to': to + (f'; cc {cc}' if cc else ''),
                'job_address': prop['job_address'], 'detail': detail, 'subject': subject}
         server = send.connect(settings, password, smtp_factory)
         try:

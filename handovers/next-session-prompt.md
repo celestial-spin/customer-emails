@@ -1,29 +1,35 @@
 # Next session: AHS customer emails
 
-*Written 2 December 2026. Check what it says against disk before acting (invariant 8).*
+*Written 8 December 2026 at close. Check it against disk before acting (invariant 8).*
 
-Read CLAUDE.md, then this.
+Read CLAUDE.md (it loads by itself), then this.
 
 ## Where things stand
 
-- `out/trial-2027-11-01_to_2027-11-14/`: the trial, prepared 28 November 2026 from that
-  day's Gas Service Due export. 39 emails ready, none sent, no `sent-log.csv` yet. One
-  more customer is in its `check.csv` (a name with a character other than a letter,
-  hyphen or apostrophe) and gets no email unless Phil says otherwise.
-- The Zoho app password was **not** in the Keychain on 2 December (no item named
-  `customer-emails-zoho`). The steps for Phil are in
-  `~/Desktop/prompts-2026-11-28/zoho-password-to-keychain.txt`.
-- The office email's spam fault of August 2026 is fixed (Phil, 1 December 2026: the
-  email had been poorly configured at the start), so delivery is not a doubt for the trial.
+- **Sent** (service-to-summer): every service of Monday 2 to Sunday 8 November 2026,
+  21 emails, in three folders: `out/trial-test-serviced-2026-11-02` (4),
+  `out/trial-serviced-2026-11-03` (5), `out/trial-serviced-2026-11-04_to_2026-11-08` (12).
+  Phil's own house was left out on his word.
+- **Replies** (8 December): 8 of 21, all yes, all asking for the reminder. Phil changed all
+  8 due dates in GES; all 8 have had the reminder answer. One also had the email-changed
+  answer (`respond.py --email-changed`, built today).
+- **Logs on disk, rows at close:** sent-log.csv 21, dates-log.csv 3, responses-log.csv 9,
+  greetings-by-hand.csv 4. If any is lower, stop and tell Phil.
+- **Backup:** Time Machine's drive was not plugged in at close, so these logs were on this
+  Mac only. Ask Phil whether a backup has run since.
+- **Tests:** 76, all OK.
 
-## Who moves first
+## Waiting on
 
-Phil: stores the password and says "password stored".
+- Phil: a fresh Gas Service Due export, so replies.py and conversion.py see the 8 changed
+  dates (the newest is 4 December).
+- Jade: the duplicate record (CLAUDE.md, What comes next, item 3).
+- Baxi: its answer to Phil's email (item 3b).
 
 ## The first job
 
-Check the Keychain item exists (`security find-generic-password -s customer-emails-zoho`,
-without `-w`; never show the password). Then
-`python3 send.py out/trial-2027-11-01_to_2027-11-14 --test` sends the first email to the
-office mailbox only. Phil reads it there and checks a copy shows in Sent. The send to the
-39 customers waits for his word for that folder.
+Ask Phil for the fresh export if there is none newer than 4 December in
+`~/Projects/AHS/data/ges-exports/`; then `python3 replies.py` and `python3 conversion.py`,
+and check the 8 show "replied, changed" and the chart shows 8 rescheduled. Answer any new
+reply with `respond.py` once Phil says GES is changed. The next tranche,
+`prepare.py --next-week` (services from Monday 9 November 2026), only when Phil asks.

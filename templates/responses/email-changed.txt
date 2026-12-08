@@ -1,0 +1,11 @@
+Subject: Re: {{original_subject}}
+
+Dear {{first_name}},
+
+Thank you for letting us know. We have updated our records, and from now on we will email you at {{new_email}}. I have copied this email to that address too.
+
+Kind regards,
+
+Jade
+Attenborough Heating Services
+{{office_phone}}
