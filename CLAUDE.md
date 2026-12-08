@@ -265,7 +265,11 @@ The test (6 December 2026): 2 of the 4 replied yes the same day.
   ("late March 2027" for a due date of 2 May 2027). The first email says the same
   (`{{reminder_when}}`). Both read `GES_REMINDER_DAYS` in prepare.py: when Phil changes
   the number in GES, or the day he changes it, change it there. The new due date is the old one six months
-  earlier unless `--new-due` gives the date Jade set.
+  earlier unless `--new-due` gives the date Jade set. **How Phil sets the new due date**
+  (Phil, 8 December 2026): the same day six months earlier (20 November 2027 becomes
+  20 May 2027), which is what the tool assumes. He may later bring some forward further to
+  keep August light, around the summer holidays; he will say so, and then each such
+  answer needs `--new-due`, and the first email's "about six months" may need a look.
 It answers the customer's latest email reply, in the same thread and to the address they
 replied from, or emails the address emailed if they rang. Without `--send` it only shows
 the email. **Sent only once Phil says the diary or the due date has been changed in GES.**
