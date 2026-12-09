@@ -206,7 +206,21 @@ is done only on Phil's word for that folder.
    so a search for replies covers every incoming folder, Spam and Trash included. Sent
    through a paid text service, not a phone: SMARTY's plans are for personal,
    non-commercial use (its price guide, read 6 December 2026), and EE's personal plans
-   likewise by forum report only. Nothing built yet. The texts must stay a service message
+   likewise by forum report only. Nothing built yet.
+   **The plan** (recommended to Phil 9 December 2026; he asked for it to be recorded,
+   provider not yet chosen): The SMS Works (UK, pay as you go, from 2.37p + VAT a text on
+   its own pricing page, other pages 3.1–4.4p; credit never expires; only delivered texts
+   charged); Firetext the fallback (5p, 500 for £25). Sent from the name "AHS", with no
+   reply number (a rented mobile number customers can text back to, £9–13.50 a month):
+   the text asks them to ring the office or reply to the email, so replies arrive where
+   Jade and replies.py already look. If the first round gets few answers, a reply number
+   can be tried for a month. Timing: not two weeks after each email in December, but the
+   first week of November's texts together in early January 2027, after Christmas.
+   On 9 December 2026, 13 of the 21 emailed had not replied, 11 of them with a mobile in
+   GES. Building it: one session; the account in the business's name, its key in the
+   Keychain, sent by our own code through the service's web address (nothing installed,
+   invariant 10), logged like sent-log.csv so nobody is texted twice. Check the live
+   price and the smallest purchase before Phil pays. The texts must stay a service message
    (no offer or discount); with a discount they become marketing under the ICO's rules
    (PECR), needing consent or soft opt-in and an opt-out in every text, and the emails too.
 3b. **Baxi's postcard reminders** (Phil, 7 December 2026): Baxi posts its own service
