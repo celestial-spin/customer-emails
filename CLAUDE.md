@@ -220,7 +220,11 @@ is done only on Phil's word for that folder.
    GES. Building it: one session; the account in the business's name, its key in the
    Keychain, sent by our own code through the service's web address (nothing installed,
    invariant 10), logged like sent-log.csv so nobody is texted twice. Check the live
-   price and the smallest purchase before Phil pays. The texts must stay a service message
+   price and the smallest purchase before Phil pays.
+   **GES's own reminders by text from our code** (Phil, 9 December 2026): about £100 a
+   year cheaper (652 reminders, 20p with GES against about 4.4p), but not worth the risk
+   while GES's data comes from hand-made exports. Recorded as a later idea for the console;
+   the note Phil carries is `~/Desktop/prompts-2026-12-09/console-text-reminders.txt`. The texts must stay a service message
    (no offer or discount); with a discount they become marketing under the ICO's rules
    (PECR), needing consent or soft opt-in and an opt-out in every text, and the emails too.
 3b. **Baxi's postcard reminders** (Phil, 7 December 2026): Baxi posts its own service
