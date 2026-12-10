@@ -208,9 +208,11 @@ is done only on Phil's word for that folder.
    non-commercial use (its price guide, read 6 December 2026), and EE's personal plans
    likewise by forum report only. Nothing built yet.
    **The plan** (recommended to Phil 9 December 2026; he asked for it to be recorded,
-   provider not yet chosen): The SMS Works (UK, pay as you go, from 2.37p + VAT a text on
-   its own pricing page, other pages 3.1–4.4p; credit never expires; only delivered texts
-   charged); Firetext the fallback (5p, 500 for £25). Sent from the name "AHS", with no
+   provider not yet chosen): The SMS Works (UK, pay as you go; 4.4p a text, Phil's
+   figure, 10 December 2026, though its pricing page says from 2.37p + VAT; credit never
+   expires; only delivered texts charged; still the choice at 4.4p, since at about 150
+   to 200 texts a year the cheapest service would save about £4; check the smallest
+   purchase); Firetext the fallback (5p, 500 for £25). Sent from the name "AHS", with no
    reply number (a rented mobile number customers can text back to, £9–13.50 a month):
    the text asks them to ring the office or reply to the email, so replies arrive where
    Jade and replies.py already look. If the first round gets few answers, a reply number
