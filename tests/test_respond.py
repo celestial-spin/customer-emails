@@ -153,6 +153,13 @@ class Respond(unittest.TestCase):
             row = next(csv.DictReader(f))
         self.assertEqual((row['kind'], row['to']), ('email-changed', 'madeupann@googlemail.com; cc ann.new@example.com'))
 
+    def test_greeting_skips_superseded_folders(self):
+        old = self.tmp / 'out' / 'superseded-2026-12-04_trial'
+        old.mkdir()
+        (old / 'messages.json').write_text(json.dumps({'messages': [
+            {'email': 'bob@example.com', 'body': 'Dear Wrong,\n\nText'}]}), encoding='utf-8')
+        self.assertEqual(respond.greeting(self.tmp / 'out', 'bob@example.com'), 'Bob')
+
     def test_address_must_match_one(self):
         code, _, err = self.run_it('--address', 'Road', '--reminder')
         self.assertEqual(code, 1)

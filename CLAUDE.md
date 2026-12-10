@@ -138,6 +138,8 @@ python3 send.py out/<folder> --send --expect <N>     # to the customers, 75 seco
 python3 replies.py                                   # who has replied, and how to find them in GES
 python3 respond.py --address "17 A Road" --reminder  # the answer to a yes; add --send on Phil's word
 python3 respond.py --address "17 A Road" --email-changed new@example.com   # their email changed in GES
+python3 texts.py prepare                             # texts to those who have not answered; sends nothing
+python3 texts.py send out/texts-<date> --test        # the first text, to the office mobile only
 ```
 
 ```
@@ -206,7 +208,8 @@ is done only on Phil's word for that folder.
    so a search for replies covers every incoming folder, Spam and Trash included. Sent
    through a paid text service, not a phone: SMARTY's plans are for personal,
    non-commercial use (its price guide, read 6 December 2026), and EE's personal plans
-   likewise by forum report only. Nothing built yet.
+   likewise by forum report only. **Built 10 December 2026: `texts.py`** (see Texts); not yet
+   used: no account yet.
    **The plan** (recommended to Phil 9 December 2026; he asked for it to be recorded,
    provider not yet chosen): The SMS Works (UK, pay as you go; 4.4p a text, Phil's
    figure, 10 December 2026, though its pricing page says from 2.37p + VAT; credit never
@@ -314,6 +317,36 @@ replied from, or emails the address emailed if they rang. Without `--send` it on
 the email. **Sent only once Phil says the diary or the due date has been changed in GES.**
 Each answer is recorded in `responses-log.csv` (out of git; never delete it), and the
 same kind of answer is not sent twice for a property without `--again`.
+
+## Texts (built 10 December 2026)
+
+`texts.py prepare` reads the mailbox (as replies.py) and the newest export, and texts only
+a property emailed at least 14 days before whose customer has not replied by email and
+whose due date in GES is still in the old month (not moved, not the one-day mark of a no,
+found in the export), with a UK mobile, not texted before; one text per mobile. It refuses
+an export over 2 days old, since a yes Jade has entered shows only in a fresh one. Each
+text is `templates/texts/service-to-summer.txt` with the greeting the email used; length
+counted in the GSM alphabet (one credit up to 160 characters; a curly quote or emoji makes
+it Unicode and stops the run). `texts.py send <folder>` then `--test` (to `test_mobile`)
+and `--send --expect N`, through The SMS Works's web address with our own code; every text
+in `texts-log.csv` (out of git; never delete it), so nobody is texted twice. Its opening
+notes give the rules.
+
+**A dry run on 10 December 2026** (the 4 December export allowed, no 14-day wait, nothing
+sent): 10 texts, all one credit (149 to 154 characters); held back: 2 with no mobile in
+GES, and the duplicate record (What comes next, item 3). It found a fault, fixed the same
+day: the greeting was read from the first prepared folder alphabetically, superseded ones
+included, so the surgery would have been "Hi Manor"; superseded and test folders are now
+skipped (respond.py's answers used the same lookup).
+
+**Waiting on Phil** before the first send (January 2027): the wording (the template, a
+draft); the sender name (4 to 11 letters or digits, no spaces; "AHS" is too short; generic
+words such as Reminder, Reply, Info are blocked by the networks); the account at The SMS
+Works (50 free texts for testing; no practice mode that sends nothing), its JSON Web Token
+generated once in the account's API Key page and stored in the Keychain; and in
+`settings.local.json`: `sms_sender`, `sms_keychain_service`, `sms_account`, `test_mobile`.
+The service's instructions were read 10 December 2026; the shape of its answer to a send
+was not shown there, so the first `--test` checks it.
 
 ## The workload analysis (28 November 2026)
 

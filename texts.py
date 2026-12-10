@@ -1,0 +1,363 @@
+#!/usr/bin/env python3
+"""Text the customers emailed who have not answered: prepare a folder, then send it.
+
+  python3 texts.py prepare                               # writes out/texts-<date>/; sends nothing
+  python3 texts.py send out/texts-<date>                 # sends nothing; counts what is waiting
+  python3 texts.py send out/texts-<date> --test          # the first text, to the office mobile only
+  python3 texts.py send out/texts-<date> --send --expect <N>
+
+Phil, 6 and 9 December 2026: a short text to each customer emailed who has not
+answered, so the trial measures the email alone first; sent through The SMS Works
+(a UK text service) by this code, from a sender name, with no reply number: the
+text asks them to reply to the email or ring the office, where Jade and
+replies.py already look. A service message only: no offer or discount (PECR).
+
+prepare
+1. Reads the office mailbox read-only and the newest Gas Service Due export, as
+   replies.py does (it writes out/replies/ too), so the answers are today's.
+   The export must be at most --max-export-age days old (default 2): a yes that
+   Jade has entered shows only in a fresh export.
+2. A property emailed gets a text only if all of these hold:
+     no email reply from the customer (any reply: a yes, a no, a question);
+     its due date in GES is still in the old month ("kept" in conversion.py):
+       not moved (a yes entered, or a booking), not the one-day mark of a no
+       by phone, and found in the export;
+     the email went at least --days days ago (default 14);
+     not texted before for this template (texts-log.csv);
+     a UK mobile number in the export's Contact Number (07..., or +44 7...).
+   One text per mobile number: a landlord emailed about several properties
+   gets one.
+3. Each text is the template (templates/texts/<template>.txt) with the greeting
+   the email used, the new month and the office phone. Its length is counted in
+   the GSM alphabet: up to 160 characters is one credit, longer is split into
+   153-character parts; a character outside GSM (a curly quote, an emoji) makes
+   the whole text Unicode, 70 characters a credit, and stops the run.
+4. Writes texts.json, previews.txt, check.csv (each property not texted and why)
+   and summary.txt into a new folder.
+
+send
+Sends exactly what previews.txt shows, through The SMS Works's web address
+(POST https://api.thesmsworks.co.uk/v1/message/send, the account's JSON Web
+Token in the Authorization header; nothing installed). The token is in the
+Keychain under settings sms_keychain_service and sms_account; the sender name
+is settings sms_sender (4 to 11 letters or digits, no spaces; generic words
+such as Reminder, Reply, Info, Alert are blocked by the networks).
+  --test             the first text to settings test_mobile only; not logged
+  --send --expect N  to the customers, N the number waiting, one a second;
+                     each recorded in texts-log.csv (kept out of git; never
+                     delete it). Refused credit or login stops the run; a
+                     refused number is logged as failed and the run goes on.
+Sent to customers only on Phil's word for that folder.
+"""
+import argparse
+import csv
+import json
+import math
+import re
+import sys
+import time
+import urllib.error
+import urllib.request
+from datetime import date, datetime, timedelta
+from pathlib import Path
+
+import conversion
+import prepare
+import replies
+import respond
+import send
+from prepare import Stop
+
+HERE = Path(__file__).resolve().parent
+TEMPLATES = HERE / 'templates' / 'texts'
+SEND_URL = 'https://api.thesmsworks.co.uk/v1/message/send'
+LOG_COLS = ['time', 'template', 'mobile', 'email', 'job_addresses', 'result', 'message_id', 'detail']
+SMS_NEEDED = ['sms_sender', 'sms_keychain_service', 'sms_account', 'test_mobile']
+
+GSM = set('@£$¥èéùìòÇ\nØø\rÅåΔ_ΦΓΛΩΠΨΣΘΞÆæßÉ !"#¤%&\'()*+,-./0123456789:;<=>?¡'
+          'ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÑÜ§¿abcdefghijklmnopqrstuvwxyzäöñüà')
+GSM_EXTRA = set('^{}\\[~]|€\f')  # two characters' room each
+
+
+def gsm_length(text):
+    """Characters as the networks count them in the GSM alphabet, or None if any is outside it."""
+    n = 0
+    for c in text:
+        if c in GSM:
+            n += 1
+        elif c in GSM_EXTRA:
+            n += 2
+        else:
+            return None
+    return n
+
+
+def credits(length):
+    return 1 if length <= 160 else math.ceil(length / 153)
+
+
+def uk_mobile(number):
+    """07... from a UK mobile number as GES holds it (spaces, +44, 0044 allowed), else None."""
+    digits = re.sub(r'\D', '', number or '')
+    if digits.startswith('0044'):
+        digits = digits[2:]
+    if digits.startswith('4407') and len(digits) == 13:  # +44 (0)7...
+        digits = digits[2:]
+    elif digits.startswith('44'):
+        digits = '0' + digits[2:]
+    return digits if re.fullmatch(r'07\d{9}', digits) else None
+
+
+def texted(log_path, template):
+    """Job addresses already texted for this template (keys)."""
+    done = set()
+    if Path(log_path).exists():
+        with open(log_path, newline='', encoding='utf-8') as f:
+            for r in csv.DictReader(f):
+                if r['template'] == template and r['result'] == 'sent':
+                    done.update(conversion.key(a) for a in r['job_addresses'].split(' | '))
+    return done
+
+
+def append_log(log_path, row):
+    new = not Path(log_path).exists()
+    with open(log_path, 'a', newline='', encoding='utf-8') as f:
+        w = csv.DictWriter(f, fieldnames=LOG_COLS, extrasaction='ignore')
+        if new:
+            w.writeheader()
+        w.writerow(row)
+
+
+def export_date(export):
+    m = re.match(r'(\d{4}-\d{2}-\d{2})', Path(export).name)
+    return datetime.strptime(m.group(1), '%Y-%m-%d').date() if m else None
+
+
+def choose(reply_rows, sent, export_rows, texts_log, template, today, days):
+    """(to text: {mobile: [property rows]}, not texted: [(row, reason)], counts)."""
+    sent_on = {conversion.key(p['job_address']): date.fromisoformat(p['sent_on']) for p in sent}
+    numbers = {}
+    for r in export_rows:
+        numbers.setdefault((conversion.key(r.get(prepare.COL_ADDRESS) or ''),
+                            (r.get(prepare.COL_EMAIL) or '').strip().lower()), []).append(r.get('Contact Number') or '')
+    done = texted(texts_log, template)
+    replied = {conversion.key(r['job_address']) for r in reply_rows
+               if r['part'].startswith('replied') and r['job_address']}
+    to_text, not_texted = {}, []
+    counts = {'replied': len(replied), 'too soon': 0, 'texted before': 0}
+    first_due = None
+    for r in reply_rows:
+        if r['part'] != 'no reply yet':
+            continue
+        k = conversion.key(r['job_address'])
+        if k in done:
+            counts['texted before'] += 1
+            continue
+        if r['ges_kind'] != 'kept':
+            why = {'rescheduled': 'due date moved in GES (a yes entered, or booked): no text',
+                   'rescheduled, serviced': 'due date moved in GES: no text',
+                   'said no': 'due date one day from the original: a no by phone, no text',
+                   'not found': 'no single row for the address in the export: check by hand'}
+            not_texted.append((r, why.get(r['ges_kind'], f'due date in GES moved to {r["ges_due_now"]}: '
+                                                          'check by hand')))
+            continue
+        ready = sent_on[k] + timedelta(days=days)
+        if ready > today:
+            counts['too soon'] += 1
+            first_due = min(first_due or ready, ready)
+            continue
+        mobiles = {m for m in (uk_mobile(n) for n in numbers.get((k, r['email'].strip().lower()), [])) if m}
+        if len(mobiles) != 1:
+            not_texted.append((r, 'no UK mobile number in GES' if not mobiles else
+                               f'{len(mobiles)} mobile numbers in GES for one property: check by hand'))
+            continue
+        to_text.setdefault(mobiles.pop(), []).append(r)
+    counts['first due'] = first_due
+    return to_text, not_texted, counts
+
+
+def compose(template_text, values):
+    content = prepare.render(template_text.strip(), values)
+    length = gsm_length(content)
+    if length is None:
+        bad = sorted({c for c in content if c not in GSM and c not in GSM_EXTRA})
+        raise Stop(f'the text has characters outside the GSM alphabet ({" ".join(map(repr, bad))}), '
+                   'which would make it Unicode at 70 characters a credit; change the template')
+    return content, length
+
+
+def run_prepare(imap, a, settings, today):
+    export = Path(a.export) if a.export else conversion.newest_export(prepare.EXPORTS)
+    made = export_date(export)
+    if made is None or (today - made).days > a.max_export_age:
+        raise Stop(f'the newest export, {export.name}, is more than {a.max_export_age} days old: a yes Jade '
+                   'has entered would not show, and that customer would be texted. Export a fresh Gas Service '
+                   'Due report first (or give --max-export-age)')
+    replies.run(imap, a.log, a.template, export, a.replies_out, a.out_root, earlier_export=a.earlier_export,
+                today=today, own=settings['from_address'])
+    with open(Path(a.replies_out) / 'replies.csv', newline='', encoding='utf-8') as f:
+        reply_rows = list(csv.DictReader(f))
+    sent, _ = conversion.read_sent(a.log, a.template)
+    to_text, not_texted, counts = choose(reply_rows, sent, prepare.read_export(export), a.texts_log,
+                                         a.template, today, a.days)
+    template_text = (TEMPLATES / f'{a.template}.txt').read_text(encoding='utf-8')
+    texts = []
+    for mobile, props in to_text.items():
+        p = props[0]
+        values = {**settings, 'first_name': respond.greeting(a.out_root, p['email']),
+                  'new_month_name': p['new_month'].split()[0], 'new_month': p['new_month']}
+        content, length = compose(template_text, values)
+        texts.append({'mobile': mobile, 'email': p['email'], 'customer': p['customer'],
+                      'job_addresses': [x['job_address'] for x in props], 'content': content,
+                      'length': length, 'credits': credits(length)})
+
+    out = Path(a.out or HERE / 'out' / f'texts-{today:%Y-%m-%d}')
+    if out.exists():
+        raise Stop(f'{out} already exists: give --out a new folder')
+    out.mkdir(parents=True)
+    (out / 'texts.json').write_text(json.dumps({'template': a.template, 'made': today.isoformat(),
+                                                'export': export.name, 'texts': texts}, indent=1),
+                                    encoding='utf-8')
+    with open(out / 'check.csv', 'w', newline='', encoding='utf-8') as f:
+        w = csv.writer(f)
+        w.writerow(['customer', 'job_address', 'serviced', 'ges_due_now', 'reason'])
+        for r, why in not_texted:
+            w.writerow([r['customer'], r['job_address'], r['serviced'], r['ges_due_now'], why])
+    (out / 'previews.txt').write_text(''.join(
+        f'===== {i} of {len(texts)} =====\nTo: {t["mobile"]} ({t["customer"]}, {" | ".join(t["job_addresses"])})\n'
+        f'{t["length"]} characters, {t["credits"]} credit{"s" if t["credits"] > 1 else ""}\n\n{t["content"]}\n\n'
+        for i, t in enumerate(texts, 1)), encoding='utf-8')
+    lines = [f'Texts prepared {today:%d %B %Y} (template {a.template}); answers from the mailbox today and '
+             f'{export.name}',
+             f'NOT TEXTED, for Phil to look at: {len(not_texted)}']
+    lines += [f'  {r["customer"]} | {r["job_address"]} | serviced {r["serviced"]} | {why}' for r, why in not_texted]
+    lines += ['', f'Texts ready: {len(texts)}, {sum(t["credits"] for t in texts)} credits',
+              f'Customers who replied by email (no text): {counts["replied"]}',
+              f'Emailed less than {a.days} days ago (no text yet): {counts["too soon"]}'
+              + (f', the first ready on {counts["first due"]:%d %B %Y}' if counts['first due'] else ''),
+              f'Texted before: {counts["texted before"]}']
+    long = [t for t in texts if t['credits'] > 1]
+    if long:
+        lines.append(f'Over 160 characters (more than one credit): {len(long)}')
+    lines += ['', 'Greetings: ' + ', '.join(f'{t["customer"]} -> {t["content"].split(",")[0]}' for t in texts),
+              f'Folder: {out}']
+    (out / 'summary.txt').write_text('\n'.join(lines) + '\n', encoding='utf-8')
+    return lines
+
+
+def post_text(token, body, url=SEND_URL, timeout=30):
+    """POST one text; (HTTP status, the JSON answered or the text of it)."""
+    req = urllib.request.Request(url, data=json.dumps(body).encode('utf-8'), method='POST',
+                                 headers={'Content-Type': 'application/json', 'Authorization': token})
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            status, raw = r.status, r.read().decode('utf-8', 'replace')
+    except urllib.error.HTTPError as e:
+        status, raw = e.code, e.read().decode('utf-8', 'replace')
+    try:
+        return status, json.loads(raw)
+    except ValueError:
+        return status, raw
+
+
+def run_send(a, settings, token, post, sleep, now):
+    data = json.loads((Path(a.folder) / 'texts.json').read_text(encoding='utf-8'))
+    template, texts = data['template'], data['texts']
+    done = texted(a.texts_log, template)
+    waiting = [t for t in texts if not all(conversion.key(x) in done for x in t['job_addresses'])]
+    print(f'{len(texts)} texts in {a.folder}: {len(texts) - len(waiting)} already sent, {len(waiting)} waiting.')
+    sender = settings['sms_sender']
+    if not re.fullmatch(r'[A-Za-z0-9]{4,11}', sender):
+        raise Stop(f'the sender name {sender!r} must be 4 to 11 letters or digits, no spaces')
+    if a.test:
+        if not waiting:
+            raise Stop('nothing waiting to test')
+        status, answer = post(token, {'sender': sender, 'destination': uk_mobile(settings['test_mobile']),
+                                      'content': waiting[0]['content']})
+        if status not in (200, 201):
+            raise Stop(f'The SMS Works refused the test: HTTP {status}: {answer}')
+        print(f'Test sent to {settings["test_mobile"]}: the text to {waiting[0]["customer"]}. Nothing logged.')
+        return 0
+    if not a.send:
+        print('Nothing sent. --test sends the first to the office mobile; --send --expect N sends them all.')
+        return 0
+    if a.expect != len(waiting):
+        raise Stop(f'--expect {a.expect}, but {len(waiting)} are waiting: check the folder, then give that number')
+    sent = failed = 0
+    for t in waiting:
+        row = {'template': template, 'mobile': t['mobile'], 'email': t['email'],
+               'job_addresses': ' | '.join(t['job_addresses'])}
+        status, answer = post(token, {'sender': sender, 'destination': t['mobile'], 'content': t['content']})
+        stamp = now().isoformat(timespec='seconds')
+        if status in (200, 201):
+            mid = (answer.get('messageid') or answer.get('messageId') or '') if isinstance(answer, dict) else ''
+            append_log(a.texts_log, {**row, 'time': stamp, 'result': 'sent', 'message_id': mid,
+                                     'detail': json.dumps(answer)[:300]})
+            sent += 1
+            print(f'{sent + failed} of {len(waiting)}: sent')
+        else:
+            append_log(a.texts_log, {**row, 'time': stamp, 'result': 'failed', 'detail': f'HTTP {status}: {answer}'[:300]})
+            failed += 1
+            print(f'{sent + failed} of {len(waiting)}: FAILED, HTTP {status}: {answer}')
+            if status in (401, 402, 403):
+                raise Stop(f'The SMS Works refused the account (HTTP {status}): stopped after {sent} sent. '
+                           'Nothing more was tried; run the same command again once it is put right')
+        sleep(1)
+    print(f'Done: {sent} sent, {failed} failed. The log is {a.texts_log}.')
+    return 0
+
+
+def main(argv=None, imap_factory=replies.connect, password_reader=send.keychain_password, post=post_text,
+         sleep=time.sleep, now=datetime.now, today=None):
+    p = argparse.ArgumentParser(description=__doc__.split('\n')[0])
+    p.add_argument('--settings', default=str(HERE / 'settings.local.json'))
+    p.add_argument('--texts-log', default=str(HERE / 'texts-log.csv'))
+    sub = p.add_subparsers(dest='stage', required=True)
+    pp = sub.add_parser('prepare', help='write a folder of texts; sends nothing')
+    pp.add_argument('--export', help='a Gas Service Due export (default: the newest)')
+    pp.add_argument('--max-export-age', type=int, default=2, metavar='DAYS')
+    pp.add_argument('--days', type=int, default=14, help='days after the email before a text (default 14)')
+    pp.add_argument('--template', default='service-to-summer')
+    pp.add_argument('--log', default=str(HERE / 'sent-log.csv'))
+    pp.add_argument('--out', help='the new folder (default out/texts-<today>)')
+    pp.add_argument('--out-root', default=str(HERE / 'out'))
+    pp.add_argument('--replies-out', default=str(HERE / 'out' / 'replies'))
+    pp.add_argument('--earlier-export', default=str(prepare.STOPGAP_EXPORT))
+    sp = sub.add_parser('send', help='send a prepared folder')
+    sp.add_argument('folder')
+    sp.add_argument('--test', action='store_true')
+    sp.add_argument('--send', action='store_true')
+    sp.add_argument('--expect', type=int)
+    a = p.parse_args(argv)
+    today = today or date.today()
+    try:
+        settings = send.load_settings(a.settings)
+        if a.stage == 'prepare':
+            a.earlier_export = None if a.earlier_export.lower() == 'none' else a.earlier_export
+            imap = imap_factory(settings, password_reader(settings['keychain_service'], settings['from_address']))
+            try:
+                lines = run_prepare(imap, a, settings, today)
+            finally:
+                try:
+                    imap.logout()
+                except Exception:  # noqa: BLE001 - logging out is a courtesy
+                    pass
+            print('\n'.join(lines))
+            return 0
+        if a.test and a.send:
+            p.error('--test or --send, not both')
+        if a.send and a.expect is None:
+            p.error('--send needs --expect N, the number waiting')
+        missing = [k for k in SMS_NEEDED if not settings.get(k)]
+        if missing:
+            raise Stop('settings.local.json has no ' + ', '.join(missing))
+        token = '' if not (a.test or a.send) else password_reader(settings['sms_keychain_service'],
+                                                                  settings['sms_account'])
+        return run_send(a, settings, token, post, sleep, now)
+    except (Stop, send.Stop) as e:
+        print(f'STOPPED: {e}', file=sys.stderr)
+        return 1
+
+
+if __name__ == '__main__':
+    sys.exit(main())

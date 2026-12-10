@@ -91,8 +91,13 @@ def find_property(log_path, template, address=None, email_=None):
 
 
 def greeting(out_root, email_):
+    """The greeting the email sent used. Superseded and test folders are skipped: an early
+    superseded folder greeted a surgery "Dear Manor" before Phil gave its greeting by hand
+    (found 10 December 2026)."""
     key = replies.mailbox_key(email_)
-    for path in sorted(Path(out_root).glob('*/messages.json')):
+    paths = [p for p in sorted(Path(out_root).glob('*/messages.json'))
+             if not p.parent.name.startswith(('superseded', 'test-'))]
+    for path in paths:
         for m in json.loads(path.read_text(encoding='utf-8')).get('messages', []):
             if replies.mailbox_key(m.get('email')) == key:
                 first = m['body'].splitlines()[0]
