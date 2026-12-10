@@ -115,6 +115,8 @@ Its first use: asking customers to move their yearly boiler service from winter 
   send starts. `prepare.py` refuses a range that overlaps one in it and lists the ranges
   done in its summary; `send.py` refuses a folder whose dates another folder has sent.
   Never delete it either. Both logs are kept out of git.
+- `replies-log.csv` and `texts-log.csv` (out of git; never delete them): every email reply
+  and every text (Texts, below).
 - `greetings-by-hand.csv` (out of git): Phil's greetings for customers whose first name
   the tool cannot work out (email, first_name, decided, note). The export has no contact
   name, so a firm's contact's name must come from here.
@@ -190,7 +192,8 @@ is done only on Phil's word for that folder.
    it as not found. Phil was advised that Jade archive or delete the old record in GES;
    if that cannot be done, the tool could skip rows already past due when the email went.
 3a. **Reminder texts, later, not in the trial** (Phil, 6 December 2026): a short text to
-   customers emailed who have not replied, about two weeks after the email, so the trial
+   customers emailed who have not replied, 5 days after the email (Phil, 10 December 2026;
+   it was two weeks), so the trial
    measures the email alone. Not replied = due date not moved in a fresh export (as
    conversion.py counts kept), less anyone who replied by email or rang (a no, a question,
    a booking Jade has not yet entered). A no by phone, or by any way the tool cannot
@@ -215,12 +218,21 @@ is done only on Phil's word for that folder.
    figure, 10 December 2026, though its pricing page says from 2.37p + VAT; credit never
    expires; only delivered texts charged; still the choice at 4.4p, since at about 150
    to 200 texts a year the cheapest service would save about £4; check the smallest
-   purchase); Firetext the fallback (5p, 500 for £25). Sent from the name "AHS", with no
-   reply number (a rented mobile number customers can text back to, £9–13.50 a month):
+   purchase); Firetext the fallback (5p, 500 for £25). Sent from a name (Phil to choose: "AHS" is too
+   short, see Texts), with no reply number (a rented mobile number customers can text back to, £9–13.50 a month):
    the text asks them to ring the office or reply to the email, so replies arrive where
    Jade and replies.py already look. If the first round gets few answers, a reply number
-   can be tried for a month. Timing: not two weeks after each email in December, but the
-   first week of November's texts together in early January 2027, after Christmas.
+   can be tried for a month. Timing: was early January 2027, to keep two weeks clear of
+   Christmas; with 5 days (Phil, 10 December 2026), those emailed 6 to 8 December are due
+   a text from 11 to 13 December, and Phil is opening the account as soon as he can.
+   **Replies to a text** (read 10 December 2026, thesmsworks.co.uk/sms-sender-id and
+   /incoming-sms): from a sender name a phone says it cannot reply, or the reply is not
+   delivered. Only a text from a mobile number can be answered: The SMS Works's reply
+   number, £13.50 + VAT a month, no setup fee, cancel any time, a 7-day free trial (not
+   for an account opened with a personal email address), set up within 2 working days;
+   replies forwarded to an email address or a web address of our choosing, and kept in
+   the account (export to a spreadsheet). Whether the office's own mobile can be the
+   sender is not said there; ask The SMS Works.
    On 9 December 2026, 13 of the 21 emailed had not replied, 11 of them with a mobile in
    GES. Building it: one session; the account in the business's name, its key in the
    Keychain, sent by our own code through the service's web address (nothing installed,
@@ -321,7 +333,7 @@ same kind of answer is not sent twice for a property without `--again`.
 ## Texts (built 10 December 2026)
 
 `texts.py prepare` reads the mailbox (as replies.py) and the newest export, and texts only
-a property emailed at least 14 days before whose customer has not replied by email and
+a property emailed at least 5 days before (Phil, 10 December 2026) whose customer has not replied by email and
 whose due date in GES is still in the old month (not moved, not the one-day mark of a no,
 found in the export), with a UK mobile, not texted before; one text per mobile. It refuses
 an export over 2 days old, since a yes Jade has entered shows only in a fresh one. Each
@@ -331,6 +343,14 @@ it Unicode and stops the run). `texts.py send <folder>` then `--test` (to `test_
 and `--send --expect N`, through The SMS Works's web address with our own code; every text
 in `texts-log.csv` (out of git; never delete it), so nobody is texted twice. Its opening
 notes give the rules.
+
+**Who was texted and who replied** (Phil, 10 December 2026: keep a record of both).
+Texted: `texts-log.csv`, one row per text (when, mobile, email, address, The SMS Works's
+message id). Replied by email: `replies-log.csv`, added to by every run of replies.py (and
+texts.py prepare): each reply once, with when, from, the words and the property, kept
+even if the email is later deleted from the mailbox; started 10 December 2026 with the
+10 replies then in the mailbox. replies.py's summary shows each property's text date, so
+a reply after a text shows as such. Replied by phone: the due date in GES, as before.
 
 **A dry run on 10 December 2026** (the 4 December export allowed, no 14-day wait, nothing
 sent): 10 texts, all one credit (149 to 154 characters); held back: 2 with no mobile in

@@ -14,7 +14,8 @@ replies.py already look. A service message only: no offer or discount (PECR).
 
 prepare
 1. Reads the office mailbox read-only and the newest Gas Service Due export, as
-   replies.py does (it writes out/replies/ too), so the answers are today's.
+   replies.py does (it writes out/replies/ and adds any new reply to
+   replies-log.csv too), so the answers are today's.
    The export must be at most --max-export-age days old (default 2): a yes that
    Jade has entered shows only in a fresh export.
 2. A property emailed gets a text only if all of these hold:
@@ -22,7 +23,8 @@ prepare
      its due date in GES is still in the old month ("kept" in conversion.py):
        not moved (a yes entered, or a booking), not the one-day mark of a no
        by phone, and found in the export;
-     the email went at least --days days ago (default 14);
+     the email went at least --days days ago (default 5: Phil, 10 December
+       2026, five days is enough to answer an email; it was 14);
      not texted before for this template (texts-log.csv);
      a UK mobile number in the export's Contact Number (07..., or +44 7...).
    One text per mobile number: a landlord emailed about several properties
@@ -194,7 +196,7 @@ def run_prepare(imap, a, settings, today):
                    'has entered would not show, and that customer would be texted. Export a fresh Gas Service '
                    'Due report first (or give --max-export-age)')
     replies.run(imap, a.log, a.template, export, a.replies_out, a.out_root, earlier_export=a.earlier_export,
-                today=today, own=settings['from_address'])
+                today=today, own=settings['from_address'], replies_log=a.replies_log, texts_log=a.texts_log)
     with open(Path(a.replies_out) / 'replies.csv', newline='', encoding='utf-8') as f:
         reply_rows = list(csv.DictReader(f))
     sent, _ = conversion.read_sent(a.log, a.template)
@@ -227,14 +229,14 @@ def run_prepare(imap, a, settings, today):
         f'===== {i} of {len(texts)} =====\nTo: {t["mobile"]} ({t["customer"]}, {" | ".join(t["job_addresses"])})\n'
         f'{t["length"]} characters, {t["credits"]} credit{"s" if t["credits"] > 1 else ""}\n\n{t["content"]}\n\n'
         for i, t in enumerate(texts, 1)), encoding='utf-8')
-    lines = [f'Texts prepared {today:%d %B %Y} (template {a.template}); answers from the mailbox today and '
+    lines = [f'Texts prepared {today.day} {today:%B %Y} (template {a.template}); answers from the mailbox today and '
              f'{export.name}',
              f'NOT TEXTED, for Phil to look at: {len(not_texted)}']
     lines += [f'  {r["customer"]} | {r["job_address"]} | serviced {r["serviced"]} | {why}' for r, why in not_texted]
     lines += ['', f'Texts ready: {len(texts)}, {sum(t["credits"] for t in texts)} credits',
               f'Customers who replied by email (no text): {counts["replied"]}',
               f'Emailed less than {a.days} days ago (no text yet): {counts["too soon"]}'
-              + (f', the first ready on {counts["first due"]:%d %B %Y}' if counts['first due'] else ''),
+              + (f', the first ready on {counts["first due"].day} {counts["first due"]:%B %Y}' if counts['first due'] else ''),
               f'Texted before: {counts["texted before"]}']
     long = [t for t in texts if t['credits'] > 1]
     if long:
@@ -312,11 +314,12 @@ def main(argv=None, imap_factory=replies.connect, password_reader=send.keychain_
     p = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     p.add_argument('--settings', default=str(HERE / 'settings.local.json'))
     p.add_argument('--texts-log', default=str(HERE / 'texts-log.csv'))
+    p.add_argument('--replies-log', default=str(HERE / 'replies-log.csv'))
     sub = p.add_subparsers(dest='stage', required=True)
     pp = sub.add_parser('prepare', help='write a folder of texts; sends nothing')
     pp.add_argument('--export', help='a Gas Service Due export (default: the newest)')
     pp.add_argument('--max-export-age', type=int, default=2, metavar='DAYS')
-    pp.add_argument('--days', type=int, default=14, help='days after the email before a text (default 14)')
+    pp.add_argument('--days', type=int, default=5, help='days after the email before a text (default 5)')
     pp.add_argument('--template', default='service-to-summer')
     pp.add_argument('--log', default=str(HERE / 'sent-log.csv'))
     pp.add_argument('--out', help='the new folder (default out/texts-<today>)')

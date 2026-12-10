@@ -33,7 +33,12 @@ moved, so a yes that was missed shows up, and a reply that said no is known
 5. Writes out/replies/ (kept out of git): replies.csv (one row per reply and
    property) and summary.txt, in four parts: replied, due date not changed
    (to do: a yes to enter, or a no or question to answer); replied, changed;
-   replies from addresses not emailed; and no reply yet.
+   replies from addresses not emailed; and no reply yet. Each property shows
+   the day it was texted, if it was (texts-log.csv, written by texts.py).
+6. Adds every reply not recorded before to replies-log.csv (kept out of git;
+   never delete it): a lasting record of who replied, when and what they said,
+   kept even if the email is later deleted from the mailbox (Phil, 10 December
+   2026: keep a record of who has been texted and who has replied).
 """
 import argparse
 import csv
@@ -57,7 +62,9 @@ SKIPPED = {'sent', 'drafts', 'templates'}
 IMAP_HOST, IMAP_PORT = 'imappro.zoho.eu', 993
 GMAIL = ('gmail.com', 'googlemail.com')
 COLS = ['part', 'reply_date', 'folder', 'reply_from', 'reply_subject', 'reply_text', 'customer', 'email',
-        'job_address', 'serviced', 'original_due', 'new_month', 'ges_due_now', 'ges_kind']
+        'job_address', 'serviced', 'original_due', 'new_month', 'ges_due_now', 'ges_kind', 'texted']
+REPLIES_LOG_COLS = ['recorded', 'part', 'reply_date', 'reply_from', 'reply_subject', 'reply_text', 'customer',
+                    'email', 'job_address', 'texted']
 
 
 def mailbox_key(address):
@@ -189,8 +196,42 @@ def local(when):
     return when.astimezone().replace(tzinfo=None) if when.tzinfo else when
 
 
-def run(imap, log_path, template, export, out_dir, out_root, earlier_export=None, today=None, own=''):
+def texted_on(log_path, template):
+    """Job address key -> when it was texted (texts-log.csv, written by texts.py)."""
+    on = {}
+    if log_path and Path(log_path).exists():
+        with open(log_path, newline='', encoding='utf-8') as f:
+            for r in csv.DictReader(f):
+                if r['template'] == template and r['result'] == 'sent':
+                    for a in r['job_addresses'].split(' | '):
+                        on.setdefault(conversion.key(a), datetime.fromisoformat(r['time']))
+    return on
+
+
+def record_replies(log_path, rows, recorded):
+    """Adds each reply not already in replies-log.csv to it; returns how many were added."""
+    def key(r):
+        return r['reply_from'], r['reply_date'], r['reply_subject'], r.get('job_address', '')
+    seen = set()
+    if Path(log_path).exists():
+        with open(log_path, newline='', encoding='utf-8') as f:
+            seen = {key(r) for r in csv.DictReader(f)}
+    new = [r for r in rows if r['part'] != 'no reply yet' and key(r) not in seen]
+    if new:
+        first = not Path(log_path).exists()
+        with open(log_path, 'a', newline='', encoding='utf-8') as f:
+            w = csv.DictWriter(f, fieldnames=REPLIES_LOG_COLS, extrasaction='ignore')
+            if first:
+                w.writeheader()
+            w.writerows({**r, 'recorded': recorded} for r in new)
+    return len(new)
+
+
+def run(imap, log_path, template, export, out_dir, out_root, earlier_export=None, today=None, own='',
+        replies_log=None, texts_log=None):
+    """replies_log and texts_log: None in tests, so nothing is read or written outside them."""
     today = today or date.today()
+    texted = texted_on(texts_log, template)
     sent, _ = conversion.read_sent(log_path, template)
     times, subjects = {}, set()
     with open(log_path, newline='', encoding='utf-8') as f:
@@ -220,7 +261,9 @@ def run(imap, log_path, template, export, out_dir, out_root, earlier_export=None
                 'original_due': f"{p['original']:%a %d/%m/%Y}", 'new_month': p['new_month'],
                 'ges_due_now': (datetime.strptime(p['now'], '%Y-%m-%d').strftime('%d/%m/%Y') if p['now'] else '-')
                 + (' (stop-gap)' if p.get('stopgap') else ''),
-                'ges_kind': p['kind']}
+                'ges_kind': p['kind'],
+                'texted': (f"{texted[conversion.key(p['job_address'])]:%d/%m/%Y}"
+                           if conversion.key(p['job_address']) in texted else '')}
 
     def reply_row(m):
         return {'reply_date': f"{local(m['when']):%a %d/%m/%Y %H:%M}" if m['when'] else '?', 'folder': m['folder'],
@@ -244,9 +287,14 @@ def run(imap, log_path, template, export, out_dir, out_root, earlier_export=None
         w.writeheader()
         w.writerows(out)
 
+    added = record_replies(replies_log, out, f'{today:%Y-%m-%d}') if replies_log else 0
+    n_texted = sum(conversion.key(p['job_address']) in texted for p in props)
     lines = [f'Replies, read {today:%d %B %Y} (template {template}); due dates in GES from {Path(export).name}',
              f'Properties emailed: {len(props)}; customers who replied: {len(by_sender)}; '
-             f'replies from addresses not emailed: {len(by_subject)}', '']
+             f'replies from addresses not emailed: {len(by_subject)}; properties texted: {n_texted}']
+    if replies_log:
+        lines.append(f'New replies added to {Path(replies_log).name}: {added}')
+    lines.append('')
     heads = {'replied, not changed': 'REPLIED, DUE DATE NOT CHANGED IN GES: a yes to enter, or a no or question to answer',
              'replied, changed': 'REPLIED, DUE DATE ALREADY CHANGED',
              'reply from an address not emailed': 'REPLIES FROM AN ADDRESS NOT EMAILED: match by hand',
@@ -257,7 +305,8 @@ def run(imap, log_path, template, export, out_dir, out_root, earlier_export=None
         for r in rows_:
             if part != 'reply from an address not emailed':
                 lines.append(f"  {r['customer'] or '?'} | {r['job_address']} | serviced {r['serviced']} | "
-                             f"due {r['original_due']} | in GES now {r['ges_due_now']} | move to {r['new_month']}")
+                             f"due {r['original_due']} | in GES now {r['ges_due_now']} | move to {r['new_month']}"
+                             + (f" | texted {r['texted']}" if r.get('texted') else ''))
             if part != 'no reply yet':
                 lines.append(f"    {r['reply_date']}, {r['folder']}, from {r['reply_from']}: {r['reply_subject']}")
                 lines.append(f"    \"{r['reply_text']}\"")
@@ -284,6 +333,8 @@ def main(argv=None, imap_factory=connect, password_reader=send.keychain_password
     p.add_argument('--log', default=str(HERE / 'sent-log.csv'))
     p.add_argument('--out', default=str(HERE / 'out' / 'replies'))
     p.add_argument('--settings', default=str(HERE / 'settings.local.json'))
+    p.add_argument('--replies-log', default=str(HERE / 'replies-log.csv'))
+    p.add_argument('--texts-log', default=str(HERE / 'texts-log.csv'))
     p.add_argument('--earlier-export', default=str(prepare.STOPGAP_EXPORT),
                    help="the stop-gap for GES's due-date bug; none to stop it")
     a = p.parse_args(argv)
@@ -296,7 +347,7 @@ def main(argv=None, imap_factory=connect, password_reader=send.keychain_password
         imap = imap_factory(settings, password_reader(settings['keychain_service'], settings['from_address']))
         try:
             lines = run(imap, a.log, a.template, export, a.out, HERE / 'out', earlier_export=earlier,
-                        own=settings['from_address'])
+                        own=settings['from_address'], replies_log=a.replies_log, texts_log=a.texts_log)
         finally:
             try:
                 imap.logout()

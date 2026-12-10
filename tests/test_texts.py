@@ -24,7 +24,7 @@ PEOPLE = [('ann@example.com', '1 A Road', '2026-12-06', '02/11/2027', '07700 900
           ('bob@example.com', '2 B Road', '2026-12-06', '02/11/2027', '+44 7700 900002', 'Bob'),  # text
           ('cy@example.com', '3 C Road', '2026-12-06', '02/05/2027', '07700 900003', 'Cy'),       # moved
           ('di@example.com', '4 D Road', '2026-12-06', '02/11/2027', '0115 900 0004', 'Di'),      # landline
-          ('ed@example.com', '5 E Road', '2026-12-28', '02/11/2027', '07700 900005', 'Ed'),       # too soon
+          ('ed@example.com', '5 E Road', '2027-01-02', '02/11/2027', '07700 900005', 'Ed'),       # too soon
           ('fi@example.com', '6 F Road', '2026-12-06', '01/11/2027', '07700 900006', 'Fi')]       # said no
 
 
@@ -42,6 +42,7 @@ class Texts(unittest.TestCase):
         self.tmp = Path(tempfile.mkdtemp())
         self.log = self.tmp / 'sent-log.csv'
         self.texts_log = self.tmp / 'texts-log.csv'
+        self.replies_log = self.tmp / 'replies-log.csv'
         self.export = self.tmp / '2027-01-04_gas-service-reports.csv'
         self.settings = self.tmp / 'settings.json'
         self.settings.write_text(json.dumps({
@@ -78,7 +79,8 @@ class Texts(unittest.TestCase):
     def run_it(self, *args, post=None, today=date(2027, 1, 5)):
         out, err = io.StringIO(), io.StringIO()
         with redirect_stdout(out), redirect_stderr(err):
-            code = texts.main(['--settings', str(self.settings), '--texts-log', str(self.texts_log), *args],
+            code = texts.main(['--settings', str(self.settings), '--texts-log', str(self.texts_log),
+                               '--replies-log', str(self.replies_log), *args],
                               imap_factory=lambda s, p: self.box, password_reader=lambda s, a: 'token',
                               post=post or FakePost(), sleep=lambda s: None,
                               now=lambda: datetime(2027, 1, 5, 10, 0), today=today)
@@ -115,7 +117,7 @@ class Texts(unittest.TestCase):
         self.assertIn('no UK mobile', reasons['4 D Road'])
         self.assertIn('a no by phone', reasons['6 F Road'])
         self.assertNotIn('1 A Road', reasons)                     # replied: no text, not a problem
-        self.assertIn('Emailed less than 14 days ago (no text yet): 1, the first ready on 11 January 2027', out)
+        self.assertIn('Emailed less than 5 days ago (no text yet): 1, the first ready on 7 January 2027', out)
 
     def test_an_old_export_is_refused(self):
         code, _, err = self.prepare(today=date(2027, 1, 9))
@@ -147,6 +149,21 @@ class Texts(unittest.TestCase):
         self.assertEqual([(r['mobile'], r['result'], r['message_id']) for r in rows], [('07700900002', 'sent', 'm2')])
         code, out, _ = self.run_it('send', folder, post=post)
         self.assertIn('1 already sent, 0 waiting', out)
+
+    def test_who_replied_is_recorded_once_and_who_was_texted_shows(self):
+        self.prepare()
+        with open(self.replies_log, newline='', encoding='utf-8') as f:
+            rows = list(csv.DictReader(f))
+        self.assertEqual([(r['email'], r['reply_text'], r['texted']) for r in rows],
+                         [('ann@example.com', 'Yes please', '')])
+        self.run_it('send', str(self.tmp / 'texts'), '--send', '--expect', '1')
+        import replies
+        lines = replies.run(self.box, self.log, 'service-to-summer', self.export, self.tmp / 'replies2',
+                            self.out_root, today=date(2027, 1, 6), replies_log=self.replies_log,
+                            texts_log=self.texts_log)
+        self.assertIn('New replies added to replies-log.csv: 0', lines)   # Ann's reply not recorded twice
+        self.assertTrue(any('2 B Road' in x and 'texted 05/01/2027' in x for x in lines))
+        self.assertTrue(any('properties texted: 1' in x for x in lines))
 
     def test_no_credit_stops_the_run(self):
         self.prepare()

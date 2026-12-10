@@ -42,12 +42,13 @@ cd ~/Projects/AHS/customer-emails && {
 
 **3. The data outside git is there, and backed up.** The logs that say who has been
 emailed and answered live only on this Mac: `sent-log.csv`, `dates-log.csv`,
-`responses-log.csv`, `greetings-by-hand.csv`, `settings.local.json` and `out/`. Count the
+`responses-log.csv`, `replies-log.csv`, `texts-log.csv` (once texts are sent),
+`greetings-by-hand.csv`, `settings.local.json` and `out/`. Count the
 rows (header excluded) for the prompt, so the next session can check nothing was lost:
 
 ```bash
-cd ~/Projects/AHS/customer-emails && for f in sent-log.csv dates-log.csv responses-log.csv greetings-by-hand.csv; do
-  printf '%s: %s rows\n' "$f" "$(( $(wc -l < "$f") - 1 ))"; done; tmutil latestbackup 2>&1 | tail -1
+cd ~/Projects/AHS/customer-emails && for f in sent-log.csv dates-log.csv responses-log.csv replies-log.csv texts-log.csv greetings-by-hand.csv; do
+  [ -f "$f" ] && printf '%s: %s rows\n' "$f" "$(( $(wc -l < "$f") - 1 ))" || echo "$f: none yet"; done; tmutil latestbackup 2>&1 | tail -1
 ```
 
 If `tmutil` gives no date (the backup drive, a Seagate Expansion Drive, not plugged in),
