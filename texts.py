@@ -4,6 +4,7 @@
   python3 texts.py prepare                               # writes out/texts-<date>/; sends nothing
   python3 texts.py send out/texts-<date>                 # sends nothing; counts what is waiting
   python3 texts.py send out/texts-<date> --test          # the first text, to the office mobile only
+  python3 texts.py send out/texts-<date> --send --first   # the first customer only
   python3 texts.py send out/texts-<date> --send --expect <N>
 
 Phil, 6 and 9 December 2026: a short text to each customer emailed who has not
@@ -42,9 +43,14 @@ Sends exactly what previews.txt shows, through The SMS Works's web address
 (POST https://api.thesmsworks.co.uk/v1/message/send, the account's JSON Web
 Token in the Authorization header; nothing installed). The token is in the
 Keychain under settings sms_keychain_service and sms_account; the sender name
-is settings sms_sender (4 to 11 letters or digits, no spaces; generic words
-such as Reminder, Reply, Info, Alert are blocked by the networks).
+is settings sms_sender: a name (4 to 11 letters or digits, no spaces; generic
+words such as Reminder, Reply, Info, Alert are blocked by the networks), which
+cannot be replied to, or a reply number rented from The SMS Works (digits),
+whose replies it forwards (Phil, 11 December 2026: the 7-day free trial).
+texts-log.csv records each text's exact words.
   --test             the first text to settings test_mobile only; not logged
+  --send --first     only the first text waiting, to that customer, logged
+                     (Phil, 11 December 2026: one customer first, then review)
   --send --expect N  to the customers, N the number waiting, one a second;
                      each recorded in texts-log.csv (kept out of git; never
                      delete it). Refused credit or login stops the run; a
@@ -73,7 +79,8 @@ from prepare import Stop
 HERE = Path(__file__).resolve().parent
 TEMPLATES = HERE / 'templates' / 'texts'
 SEND_URL = 'https://api.thesmsworks.co.uk/v1/message/send'
-LOG_COLS = ['time', 'template', 'mobile', 'email', 'job_addresses', 'result', 'message_id', 'detail']
+LOG_COLS = ['time', 'template', 'mobile', 'email', 'job_addresses', 'result', 'message_id', 'detail', 'customer',
+            'content']
 SMS_NEEDED = ['sms_sender', 'sms_keychain_service', 'sms_account', 'test_mobile']
 
 GSM = set('@£$¥èéùìòÇ\nØø\rÅåΔ_ΦΓΛΩΠΨΣΘΞÆæßÉ !"#¤%&\'()*+,-./0123456789:;<=>?¡'
@@ -273,8 +280,9 @@ def run_send(a, settings, token, post, sleep, now):
     waiting = [t for t in texts if not all(conversion.key(x) in done for x in t['job_addresses'])]
     print(f'{len(texts)} texts in {a.folder}: {len(texts) - len(waiting)} already sent, {len(waiting)} waiting.')
     sender = settings['sms_sender']
-    if not re.fullmatch(r'[A-Za-z0-9]{4,11}', sender):
-        raise Stop(f'the sender name {sender!r} must be 4 to 11 letters or digits, no spaces')
+    if not (re.fullmatch(r'[A-Za-z0-9]{4,11}', sender) or re.fullmatch(r'\d{10,15}', sender)):
+        raise Stop(f'the sender {sender!r} must be a name of 4 to 11 letters or digits, no spaces, '
+                   'or a reply number of 10 to 15 digits')
     if a.test:
         if not waiting:
             raise Stop('nothing waiting to test')
@@ -287,12 +295,15 @@ def run_send(a, settings, token, post, sleep, now):
     if not a.send:
         print('Nothing sent. --test sends the first to the office mobile; --send --expect N sends them all.')
         return 0
-    if a.expect != len(waiting):
+    if a.first:
+        waiting = waiting[:1]
+        print(f'--first: only the first, to {waiting[0]["customer"]}' if waiting else 'nothing waiting')
+    elif a.expect != len(waiting):
         raise Stop(f'--expect {a.expect}, but {len(waiting)} are waiting: check the folder, then give that number')
     sent = failed = 0
     for t in waiting:
         row = {'template': template, 'mobile': t['mobile'], 'email': t['email'],
-               'job_addresses': ' | '.join(t['job_addresses'])}
+               'job_addresses': ' | '.join(t['job_addresses']), 'customer': t['customer'], 'content': t['content']}
         status, answer = post(token, {'sender': sender, 'destination': t['mobile'], 'content': t['content']})
         stamp = now().isoformat(timespec='seconds')
         if status in (200, 201):
@@ -300,7 +311,7 @@ def run_send(a, settings, token, post, sleep, now):
             append_log(a.texts_log, {**row, 'time': stamp, 'result': 'sent', 'message_id': mid,
                                      'detail': json.dumps(answer)[:300]})
             sent += 1
-            print(f'{sent + failed} of {len(waiting)}: sent')
+            print(f'{sent + failed} of {len(waiting)}: sent to {t["customer"]}, {t["mobile"]}')
         else:
             append_log(a.texts_log, {**row, 'time': stamp, 'result': 'failed', 'detail': f'HTTP {status}: {answer}'[:300]})
             failed += 1
@@ -335,6 +346,7 @@ def main(argv=None, imap_factory=replies.connect, password_reader=send.keychain_
     sp.add_argument('--test', action='store_true')
     sp.add_argument('--send', action='store_true')
     sp.add_argument('--expect', type=int)
+    sp.add_argument('--first', action='store_true', help='with --send: only the first text waiting, logged')
     a = p.parse_args(argv)
     today = today or date.today()
     try:
@@ -353,8 +365,10 @@ def main(argv=None, imap_factory=replies.connect, password_reader=send.keychain_
             return 0
         if a.test and a.send:
             p.error('--test or --send, not both')
-        if a.send and a.expect is None:
-            p.error('--send needs --expect N, the number waiting')
+        if a.first and not a.send:
+            p.error('--first goes with --send')
+        if a.send and a.expect is None and not a.first:
+            p.error('--send needs --expect N, the number waiting (or --first, for the first one only)')
         missing = [k for k in SMS_NEEDED if not settings.get(k)]
         if missing:
             raise Stop('settings.local.json has no ' + ', '.join(missing))

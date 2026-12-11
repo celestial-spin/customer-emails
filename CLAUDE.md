@@ -367,7 +367,13 @@ day: the greeting was read from the first prepared folder alphabetically, supers
 included, so the surgery would have been "Hi Manor"; superseded and test folders are now
 skipped (respond.py's answers used the same lookup).
 
-**Waiting on Phil** before the first send (January 2027): the wording (the template, a
+**Decided 11 December 2026** (Phil): the reply number on The SMS Works's 7-day free trial,
+replies forwarded to the office mailbox (replies.py to read them, once a forwarded one is
+seen); the draft wording for the first round; the first text to the first customer on
+the list only (`--send --first`), reviewed before the rest; texts-log.csv keeps each
+text's words. Keychain names in settings.local.json: ahs-smsworks-token, ahs-office.
+Setup steps for Phil: `~/Desktop/prompts-2026-12-11/sms-works-setup.txt`.
+**Waiting on Phil** before the first send (was January 2027): the wording (the template, a
 draft); the sender name (4 to 11 letters or digits, no spaces; "AHS" is too short; generic
 words such as Reminder, Reply, Info are blocked by the networks), or a reply number
 (Replies to a text, under What comes next, 3a); the account at The SMS Works (opened by

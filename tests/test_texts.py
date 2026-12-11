@@ -172,6 +172,36 @@ class Texts(unittest.TestCase):
         self.assertIn("EMAILED AT THE OFFICE'S OWN ADDRESS", '\n'.join(lines))
         self.assertNotIn('See you Thursday', '\n'.join(lines))
 
+    def test_first_only_then_the_rest_and_a_reply_number_as_sender(self):
+        s = json.loads(self.settings.read_text(encoding='utf-8'))
+        s['sms_sender'] = '447700900500'
+        self.settings.write_text(json.dumps(s), encoding='utf-8')
+        self.people_two_texts()
+        folder = str(self.tmp / 'texts')
+        post = FakePost()
+        code, out, _ = self.run_it('send', folder, '--send', '--first', post=post)
+        self.assertEqual(code, 0)
+        self.assertEqual(len(post.calls), 1)
+        self.assertEqual(post.calls[0][1]['sender'], '447700900500')
+        with open(self.texts_log, newline='', encoding='utf-8') as f:
+            row = next(csv.DictReader(f))
+        self.assertEqual(row['content'], post.calls[0][1]['content'])
+        self.assertIn('sent to Bob Lee', out)
+        code, out, _ = self.run_it('send', folder, '--send', '--expect', '1', post=post)
+        self.assertEqual((code, len(post.calls)), (0, 2))
+
+    def people_two_texts(self):
+        with open(self.export, 'a', newline='', encoding='utf-8') as f:
+            csv.writer(f).writerow(['02/11/2027', '8 H Road', 'Hu Lee', '07700 900008', 'hu@example.com'])
+        with open(self.log, 'a', newline='', encoding='utf-8') as f:
+            csv.writer(f).writerow(['2026-12-06T10:47:00', 'service-to-summer', 'hu@example.com', '8 H Road',
+                                    '2027-11-02', SUBJECT, 'sent', ''])
+        data = json.loads((self.out_root / 'trial' / 'messages.json').read_text(encoding='utf-8'))
+        data['messages'].append({'email': 'hu@example.com', 'customer': 'Hu Lee', 'body': 'Dear Hu,\n\nText'})
+        (self.out_root / 'trial' / 'messages.json').write_text(json.dumps(data), encoding='utf-8')
+        code, _, err = self.prepare()
+        self.assertEqual(code, 0, err)
+
     def test_no_credit_stops_the_run(self):
         self.prepare()
         code, _, err = self.run_it('send', str(self.tmp / 'texts'), '--send', '--expect', '1',
