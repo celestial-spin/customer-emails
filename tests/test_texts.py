@@ -153,6 +153,9 @@ class Texts(unittest.TestCase):
         with open(self.texts_log, newline='', encoding='utf-8') as f:
             rows = list(csv.DictReader(f))
         self.assertEqual([(r['mobile'], r['result'], r['message_id']) for r in rows], [('07700900002', 'sent', 'm2')])
+        jade = (self.tmp / 'texts' / 'for-jade.txt').read_text(encoding='utf-8')
+        self.assertIn('07700 900002  Bob Lee, 2 B Road', jade)
+        self.assertIn('"Hi Bob, Jade at Attenborough Heating here.', jade)
         code, out, _ = self.run_it('send', folder, post=post)
         self.assertIn('1 already sent, 0 waiting', out)
 

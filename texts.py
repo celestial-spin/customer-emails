@@ -36,7 +36,9 @@ prepare
    153-character parts; a character outside GSM (a curly quote, an emoji) makes
    the whole text Unicode, 70 characters a credit, and stops the run.
 4. Writes texts.json, previews.txt, check.csv (each property not texted and why)
-   and summary.txt into a new folder.
+   and summary.txt into a new folder. After a send, for-jade.txt lists every text
+   sent from it by mobile number, with the words, so Jade can match a reply on
+   the office mobile (she does not see the texts sent).
 
 send
 Sends exactly what previews.txt shows, through The SMS Works's web address
@@ -281,6 +283,30 @@ def post_text(token, body, url=SEND_URL, timeout=30):
         return status, raw
 
 
+def spaced(mobile):
+    return f'{mobile[:5]} {mobile[5:]}' if len(mobile) == 11 else mobile
+
+
+def write_for_jade(folder, texts_log, texts):
+    """for-jade.txt: every text sent from this folder, by mobile number, so a reply such as
+    "YES" on the office mobile can be matched (Phil, 11 December 2026: Jade does not see the
+    texts sent, only the replies)."""
+    sent = {}
+    if Path(texts_log).exists():
+        with open(texts_log, newline='', encoding='utf-8') as f:
+            for r in csv.DictReader(f):
+                if r['result'] == 'sent':
+                    sent[r['mobile']] = datetime.fromisoformat(r['time'])
+    done = sorted((t for t in texts if t['mobile'] in sent), key=lambda t: t['customer'])
+    lines = ['Texts sent from the office mobile, for matching a reply to the customer.',
+             'A yes: move the due date in GES. A no: the one-day mark. Anything else: ring them.', '']
+    for t in done:
+        lines += [f'{spaced(t["mobile"])}  {t["customer"]}, {" | ".join(t["job_addresses"])}',
+                  f'    texted {sent[t["mobile"]]:%a %d %b %Y %H:%M}: "{t["content"]}"', '']
+    (Path(folder) / 'for-jade.txt').write_text('\n'.join(lines), encoding='utf-8')
+    return len(done)
+
+
 def run_send(a, settings, token, post, sleep, now):
     data = json.loads((Path(a.folder) / 'texts.json').read_text(encoding='utf-8'))
     template, texts = data['template'], data['texts']
@@ -330,6 +356,8 @@ def run_send(a, settings, token, post, sleep, now):
                            'Nothing more was tried; run the same command again once it is put right')
         sleep(1)
     print(f'Done: {sent} sent, {failed} failed. The log is {a.texts_log}.')
+    n = write_for_jade(a.folder, a.texts_log, texts)
+    print(f'For Jade, the {n} texted by mobile number: {Path(a.folder) / "for-jade.txt"}')
     return 0
 
 
