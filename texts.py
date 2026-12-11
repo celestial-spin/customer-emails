@@ -287,7 +287,7 @@ def run_send(a, settings, token, post, sleep, now):
     done = texted(a.texts_log, template)
     waiting = [t for t in texts if not all(conversion.key(x) in done for x in t['job_addresses'])]
     print(f'{len(texts)} texts in {a.folder}: {len(texts) - len(waiting)} already sent, {len(waiting)} waiting.')
-    sender = settings['sms_sender']
+    sender = a.sender or settings['sms_sender']
     if not (re.fullmatch(r'[A-Za-z0-9]{4,11}', sender) or re.fullmatch(r'\d{10,15}', sender)):
         raise Stop(f'the sender {sender!r} must be a name of 4 to 11 letters or digits, no spaces, '
                    'or a reply number of 10 to 15 digits')
@@ -355,6 +355,7 @@ def main(argv=None, imap_factory=replies.connect, password_reader=send.keychain_
     sp.add_argument('--test', action='store_true')
     sp.add_argument('--send', action='store_true')
     sp.add_argument('--expect', type=int)
+    sp.add_argument('--sender', help='in place of settings sms_sender, for this run only')
     sp.add_argument('--first', action='store_true', help='with --send: only the first text waiting, logged')
     a = p.parse_args(argv)
     today = today or date.today()
