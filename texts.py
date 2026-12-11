@@ -40,8 +40,9 @@ prepare
 
 send
 Sends exactly what previews.txt shows, through The SMS Works's web address
-(POST https://api.thesmsworks.co.uk/v1/message/send, the account's JSON Web
-Token in the Authorization header; nothing installed). The token is in the
+(POST https://api.thesmsworks.co.uk/v1/message/send, "JWT " and the account's
+JSON Web Token in the Authorization header, as its API Key page shows it: a bare
+token is refused; nothing installed). The token is in the
 Keychain under settings sms_keychain_service and sms_account; the sender name
 is settings sms_sender: a name (4 to 11 letters or digits, no spaces; generic
 words such as Reminder, Reply, Info, Alert are blocked by the networks), which
@@ -258,10 +259,17 @@ def run_prepare(imap, a, settings, today):
     return lines
 
 
+def auth_header(token):
+    """The Authorization header: "JWT " and the token, as the account's API Key page shows it
+    (a bare token was refused, HTTP 401, 11 December 2026)."""
+    token = token.strip()
+    return token if token.startswith('JWT ') else 'JWT ' + token
+
+
 def post_text(token, body, url=SEND_URL, timeout=30):
     """POST one text; (HTTP status, the JSON answered or the text of it)."""
     req = urllib.request.Request(url, data=json.dumps(body).encode('utf-8'), method='POST',
-                                 headers={'Content-Type': 'application/json', 'Authorization': token})
+                                 headers={'Content-Type': 'application/json', 'Authorization': auth_header(token)})
     try:
         with urllib.request.urlopen(req, timeout=timeout) as r:
             status, raw = r.status, r.read().decode('utf-8', 'replace')
@@ -291,6 +299,7 @@ def run_send(a, settings, token, post, sleep, now):
         if status not in (200, 201):
             raise Stop(f'The SMS Works refused the test: HTTP {status}: {answer}')
         print(f'Test sent to {settings["test_mobile"]}: the text to {waiting[0]["customer"]}. Nothing logged.')
+        print(f'The SMS Works answered (HTTP {status}): {answer}')
         return 0
     if not a.send:
         print('Nothing sent. --test sends the first to the office mobile; --send --expect N sends them all.')

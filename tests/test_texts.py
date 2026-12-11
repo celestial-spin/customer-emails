@@ -104,6 +104,8 @@ class Texts(unittest.TestCase):
         self.assertEqual(texts.uk_mobile('0044 7700-900002'), '07700900002')
         self.assertIsNone(texts.uk_mobile('0115 900 0004'))
         self.assertIsNone(texts.uk_mobile(''))
+        self.assertEqual(texts.auth_header('eyJabc'), 'JWT eyJabc')
+        self.assertEqual(texts.auth_header('JWT eyJabc'), 'JWT eyJabc')
 
     def test_prepare_texts_only_the_kept_who_did_not_reply(self):
         code, out, err = self.prepare()
