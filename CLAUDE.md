@@ -361,8 +361,10 @@ skipped (respond.py's answers used the same lookup).
 
 **Waiting on Phil** before the first send (January 2027): the wording (the template, a
 draft); the sender name (4 to 11 letters or digits, no spaces; "AHS" is too short; generic
-words such as Reminder, Reply, Info are blocked by the networks); the account at The SMS
-Works (50 free texts for testing; no practice mode that sends nothing), its JSON Web Token
+words such as Reminder, Reply, Info are blocked by the networks), or a reply number
+(Replies to a text, under What comes next, 3a); the account at The SMS Works (opened by
+Phil on 11 December 2026, in the name Attenborough Heating Services Ltd with the office
+email address; 50 free texts for testing; no practice mode that sends nothing), its JSON Web Token
 generated once in the account's API Key page and stored in the Keychain; and in
 `settings.local.json`: `sms_sender`, `sms_keychain_service`, `sms_account`, `test_mobile`.
 The service's instructions were read 10 December 2026; the shape of its answer to a send
