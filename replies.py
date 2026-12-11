@@ -35,6 +35,9 @@ moved, so a yes that was missed shows up, and a reply that said no is known
    (to do: a yes to enter, or a no or question to answer); replied, changed;
    replies from addresses not emailed; and no reply yet. Each property shows
    the day it was texted, if it was (texts-log.csv, written by texts.py).
+   A property whose email in GES is the office's own address is listed apart:
+   the email went to the office, and the office's own messages are never a
+   reply (11 December 2026: one was, and was taken for the customer's).
 6. Adds every reply not recorded before to replies-log.csv (kept out of git;
    never delete it): a lasting record of who replied, when and what they said,
    kept even if the email is later deleted from the mailbox (Phil, 10 December
@@ -63,6 +66,7 @@ IMAP_HOST, IMAP_PORT = 'imappro.zoho.eu', 993
 GMAIL = ('gmail.com', 'googlemail.com')
 COLS = ['part', 'reply_date', 'folder', 'reply_from', 'reply_subject', 'reply_text', 'customer', 'email',
         'job_address', 'serviced', 'original_due', 'new_month', 'ges_due_now', 'ges_kind', 'texted']
+OFFICE_ITSELF = "emailed at the office's own address"
 REPLIES_LOG_COLS = ['recorded', 'part', 'reply_date', 'reply_from', 'reply_subject', 'reply_text', 'customer',
                     'email', 'job_address', 'texted']
 
@@ -183,6 +187,8 @@ def match(messages, props, subjects, own=''):
     by_sender, by_subject = {}, []
     for m in messages:
         k = mailbox_key(m['from'])
+        if own and k == mailbox_key(own):
+            continue  # the office's own email is never a customer's reply (11 December 2026)
         if k in first_sent:
             if m['when'] is None or local(m['when']) >= first_sent[k]:
                 by_sender.setdefault(k, []).append(m)
@@ -216,7 +222,7 @@ def record_replies(log_path, rows, recorded):
     if Path(log_path).exists():
         with open(log_path, newline='', encoding='utf-8') as f:
             seen = {key(r) for r in csv.DictReader(f)}
-    new = [r for r in rows if r['part'] != 'no reply yet' and key(r) not in seen]
+    new = [r for r in rows if r['part'].startswith('repl') and key(r) not in seen]
     if new:
         first = not Path(log_path).exists()
         with open(log_path, 'a', newline='', encoding='utf-8') as f:
@@ -277,7 +283,9 @@ def run(imap, log_path, template, export, out_dir, out_root, earlier_export=None
     for m in by_subject:
         out.append({'part': 'reply from an address not emailed', **reply_row(m)})
     for p in props:
-        if mailbox_key(p['email']) not in by_sender:
+        if own and mailbox_key(p['email']) == mailbox_key(own):
+            out.append({'part': OFFICE_ITSELF, **prop_row(p)})
+        elif mailbox_key(p['email']) not in by_sender:
             out.append({'part': 'no reply yet', **prop_row(p)})
 
     out_dir = Path(out_dir)
@@ -298,7 +306,9 @@ def run(imap, log_path, template, export, out_dir, out_root, earlier_export=None
     heads = {'replied, not changed': 'REPLIED, DUE DATE NOT CHANGED IN GES: a yes to enter, or a no or question to answer',
              'replied, changed': 'REPLIED, DUE DATE ALREADY CHANGED',
              'reply from an address not emailed': 'REPLIES FROM AN ADDRESS NOT EMAILED: match by hand',
-             'no reply yet': 'NO REPLY YET'}
+             'no reply yet': 'NO REPLY YET',
+             OFFICE_ITSELF: "EMAILED AT THE OFFICE'S OWN ADDRESS (in GES as the customer's): they did not get it; "
+                            "Jade puts their own address in GES, then they are emailed again"}
     for part, head in heads.items():
         rows_ = [r for r in out if r['part'] == part]
         lines.append(f'{head}: {len(rows_) or "none"}')
@@ -307,7 +317,7 @@ def run(imap, log_path, template, export, out_dir, out_root, earlier_export=None
                 lines.append(f"  {r['customer'] or '?'} | {r['job_address']} | serviced {r['serviced']} | "
                              f"due {r['original_due']} | in GES now {r['ges_due_now']} | move to {r['new_month']}"
                              + (f" | texted {r['texted']}" if r.get('texted') else ''))
-            if part != 'no reply yet':
+            if part not in ('no reply yet', OFFICE_ITSELF):
                 lines.append(f"    {r['reply_date']}, {r['folder']}, from {r['reply_from']}: {r['reply_subject']}")
                 lines.append(f"    \"{r['reply_text']}\"")
         lines.append('')

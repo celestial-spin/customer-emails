@@ -191,6 +191,13 @@ is done only on Phil's word for that folder.
    the same email, so replies.py and conversion.py cannot tell which is current and show
    it as not found. Phil was advised that Jade archive or delete the old record in GES;
    if that cannot be done, the tool could skip rows already past due when the email went.
+   **The office's own address in GES** (found 11 December 2026): 4 records in GES have
+   the office's own email address as the customer's. One was emailed on 8 December 2026,
+   so that email went to the office itself, and the office's reply on another matter was
+   taken for the customer's reply. Now: prepare.py holds such a row back, replies.py never
+   counts the office's own message as a reply and lists the property apart, and texts.py
+   does not text it. Jade puts each customer's own address in GES; the one emailed is then
+   emailed again (with `--allow-overlap`, or a folder of its own, on Phil's word).
 3a. **Reminder texts, later, not in the trial** (Phil, 6 December 2026): a short text to
    customers emailed who have not replied, 5 days after the email (Phil, 10 December 2026;
    it was two weeks), so the trial

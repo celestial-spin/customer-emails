@@ -149,6 +149,10 @@ def choose(reply_rows, sent, export_rows, texts_log, template, today, days):
     counts = {'replied': len(replied), 'too soon': 0, 'texted before': 0}
     first_due = None
     for r in reply_rows:
+        if r['part'] == replies.OFFICE_ITSELF:
+            not_texted.append((r, "GES has the office's own email for this customer, so the email never reached "
+                                  "them: no text; Jade puts their own email in GES, then they are emailed again"))
+            continue
         if r['part'] != 'no reply yet':
             continue
         k = conversion.key(r['job_address'])

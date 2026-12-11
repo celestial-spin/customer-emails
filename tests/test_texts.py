@@ -25,7 +25,8 @@ PEOPLE = [('ann@example.com', '1 A Road', '2026-12-06', '02/11/2027', '07700 900
           ('cy@example.com', '3 C Road', '2026-12-06', '02/05/2027', '07700 900003', 'Cy'),       # moved
           ('di@example.com', '4 D Road', '2026-12-06', '02/11/2027', '0115 900 0004', 'Di'),      # landline
           ('ed@example.com', '5 E Road', '2027-01-02', '02/11/2027', '07700 900005', 'Ed'),       # too soon
-          ('fi@example.com', '6 F Road', '2026-12-06', '01/11/2027', '07700 900006', 'Fi')]       # said no
+          ('fi@example.com', '6 F Road', '2026-12-06', '01/11/2027', '07700 900006', 'Fi'),       # said no
+          ('office@example.co.uk', '7 G Road', '2026-12-06', '02/11/2027', '07700 900007', 'Gus')]  # office's own
 
 
 class FakePost:
@@ -68,7 +69,9 @@ class Texts(unittest.TestCase):
             for e, a, _, due, num, n in PEOPLE:
                 w.writerow([due, a, f'{n} Lee', num, e])
         self.box = FakeMailbox({'INBOX': [message('ann@example.com', 'Re: ' + SUBJECT, 'Yes please',
-                                                  when='Mon, 07 Dec 2026 09:00:00 +0000')]})
+                                                  when='Mon, 07 Dec 2026 09:00:00 +0000'),
+                                          message('office@example.co.uk', 'Re: Your invoice', 'See you Thursday',
+                                                  when='Fri, 11 Dec 2026 08:27:00 +0000')]})
         self.template_dir = texts.TEMPLATES
         texts.TEMPLATES = self.tmp / 'templates'
         (texts.TEMPLATES / 'service-to-summer.txt').write_text(TEMPLATE, encoding='utf-8')
@@ -116,6 +119,7 @@ class Texts(unittest.TestCase):
         self.assertIn('moved', reasons['3 C Road'])
         self.assertIn('no UK mobile', reasons['4 D Road'])
         self.assertIn('a no by phone', reasons['6 F Road'])
+        self.assertIn("the office's own email", reasons['7 G Road'])   # its own message is not a reply
         self.assertNotIn('1 A Road', reasons)                     # replied: no text, not a problem
         self.assertIn('Emailed less than 5 days ago (no text yet): 1, the first ready on 7 January 2027', out)
 
@@ -159,11 +163,14 @@ class Texts(unittest.TestCase):
         self.run_it('send', str(self.tmp / 'texts'), '--send', '--expect', '1')
         import replies
         lines = replies.run(self.box, self.log, 'service-to-summer', self.export, self.tmp / 'replies2',
-                            self.out_root, today=date(2027, 1, 6), replies_log=self.replies_log,
+                            self.out_root, today=date(2027, 1, 6), own='office@example.co.uk',
+                            replies_log=self.replies_log,
                             texts_log=self.texts_log)
         self.assertIn('New replies added to replies-log.csv: 0', lines)   # Ann's reply not recorded twice
         self.assertTrue(any('2 B Road' in x and 'texted 05/01/2027' in x for x in lines))
         self.assertTrue(any('properties texted: 1' in x for x in lines))
+        self.assertIn("EMAILED AT THE OFFICE'S OWN ADDRESS", '\n'.join(lines))
+        self.assertNotIn('See you Thursday', '\n'.join(lines))
 
     def test_no_credit_stops_the_run(self):
         self.prepare()

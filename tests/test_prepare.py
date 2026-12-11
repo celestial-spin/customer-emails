@@ -140,6 +140,12 @@ class EndToEnd(unittest.TestCase):
         self.assertEqual(self.read('send-list.csv'), [])
         self.assertEqual(len(self.read('check.csv')), 1)
 
+    def test_the_offices_own_address_is_held_back(self):
+        self.settings.write_text('{"office_phone": "OFFICE", "from_address": "Office@example.co.uk"}', encoding='utf-8')
+        export = self.export([['05/11/2027', '1 A Road', 'Ann Lee', '', 'office@example.co.uk']])
+        self.assertEqual(self.run_main(export), 0)
+        self.assertEqual([c['reason'] for c in self.read('check.csv')], ["the office's own email address"])
+
     def test_greeting_by_hand_needs_one_customer(self):
         export = self.export([['05/11/2027', '1 A Road', 'Ann Lee', '', 'ann@example.com']])
         self.assertEqual(self.run_main(export, extra=('--first-name', 'Phil')), 1)
