@@ -373,6 +373,12 @@ seen); the draft wording for the first round; the first text to the first custom
 the list only (`--send --first`), reviewed before the rest; texts-log.csv keeps each
 text's words. Keychain names in settings.local.json: ahs-smsworks-token, ahs-office.
 Setup steps for Phil: `~/Desktop/prompts-2026-12-11/sms-works-setup.txt`.
+The token is in the Keychain (11 December 2026, made from a new API key: the first key
+was replaced after its token was pasted into a chat). Store a token with
+`security add-generic-password -U -s ahs-smsworks-token -a ahs-office -w "$(pbpaste)"`:
+the hidden "password data" prompt keeps only 128 characters and cut the first one short.
+Check it with part lengths only, never by showing it. test_mobile is set (a mobile of
+Phil's choosing, 11 December 2026). Still to come: the reply number (sms_sender).
 **Waiting on Phil** before the first send (was January 2027): the wording (the template, a
 draft); the sender name (4 to 11 letters or digits, no spaces; "AHS" is too short; generic
 words such as Reminder, Reply, Info are blocked by the networks), or a reply number
