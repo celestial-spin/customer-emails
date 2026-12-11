@@ -1,1 +1,1 @@
-Hi {{first_name}}, Jade at Attenborough Heating here. Did you see our email about moving your boiler service to {{new_month_name}}? To do so, reply to it or ring {{office_phone}}.
+Hi {{first_name}}, Jade at Attenborough Heating here. Did you see our email about moving your boiler service to {{new_month_name}}? Please reply to the email or ring {{office_phone}}.
