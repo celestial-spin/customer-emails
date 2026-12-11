@@ -384,8 +384,20 @@ text for the top customer, from `out/test-texts-2026-12-11` (a test folder: not 
 customers). The first try was refused (HTTP 401): the header needs "JWT " before the
 token. A second, with Phil's wording, from `out/test-texts-2026-12-11-b`: The SMS Works
 answered HTTP 201 with messageid, status (SENT), credits (left: 48), creditsUsed and
-messageparts, so the log's message_id is read right. Still to come: the reply number
-(then sms_sender), and a practice text to test a reply.
+messageparts, so the log's message_id is read right.
+**Sender: the office mobile** (Phil, 11 December 2026): a practice text with
+`--sender 447985419101` arrived showing 07985419101, could be replied to, and the reply
+reached the office mobile. So sms_sender is 447985419101, no reply number is needed (Phil
+cancels the request), and replies to texts reach Jade on the office mobile: she enters a
+yes (the due date) or a no (the one-day mark) in GES as for a call, and the tool reads it
+from the next export; it does not see the words. Shorter wording (Phil): "Hi {{first_name}},
+Jade at Attenborough Heating. Did you see our email about moving your service to
+{{new_month_name}}? Please reply to the email or ring {{office_phone}}." (25 characters
+left for name and month, so a long name with September fits one text.)
+**First texts sent 11 December 2026**: 9, `out/texts-2026-12-11`, prepared with `--days 3`
+on Phil's word (all 11 not replied, today; 2 had no mobile), the trial's services Monday
+2 to Sunday 8 November 2026; all accepted, in texts-log.csv. Not texted: 2 with no
+mobile, the one with no email of their own, and the duplicate record.
 **Waiting on Phil** before the first send (was January 2027): the wording (the template, a
 draft); the sender name (4 to 11 letters or digits, no spaces; "AHS" is too short; generic
 words such as Reminder, Reply, Info are blocked by the networks), or a reply number
