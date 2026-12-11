@@ -48,8 +48,9 @@ first item for each week). A fix is either made in GES, then a fresh export,
 or decided by Phil; a greeting Phil gives is kept in greetings-by-hand.csv
 (kept out of git; columns email, first_name, decided, note) and used whenever
 that email address comes up. A row whose email is the office's own address
-(settings from_address) is held back: four GES records carried it, and one
-customer's email went to the office itself (found 11 December 2026).
+(settings from_address) is held back: it is what GES holds for a customer
+with no email of their own (Phil, 11 December 2026); one such customer's email
+went to the office itself on 8 December 2026.
 
 Several properties, one email address (a landlord, say): when they are due in
 the same run, under the same customer name and in the same month, they go in
@@ -170,7 +171,7 @@ FIXES = [
     ('characters other than', 'Jade corrects the name in GES (a stray full stop, say)'),
     ('initial', 'Jade adds the full first name in GES if known, or Phil gives the greeting'),
     ('no email address', 'Nothing to send unless Jade adds an email address in GES'),
-    ("office's own email", "Jade puts the customer's own email address in GES; else it goes to the office itself"),
+    ("office's own email", 'Nothing to send: no email of their own (Phil, 11 December 2026: GES has the office address in its place)'),
     ('email address unreadable', 'Jade corrects the email address in GES'),
     ('same email on', 'Phil decides: the names or months differ, so one email cannot cover them'),
     ('due date unreadable', 'Jade corrects the due date in GES'),

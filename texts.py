@@ -150,8 +150,8 @@ def choose(reply_rows, sent, export_rows, texts_log, template, today, days):
     first_due = None
     for r in reply_rows:
         if r['part'] == replies.OFFICE_ITSELF:
-            not_texted.append((r, "GES has the office's own email for this customer, so the email never reached "
-                                  "them: no text; Jade puts their own email in GES, then they are emailed again"))
+            not_texted.append((r, "no email of their own (GES has the office's address in its place), so the email "
+                                  "went to the office: no text, which would ask about an email they never got"))
             continue
         if r['part'] != 'no reply yet':
             continue

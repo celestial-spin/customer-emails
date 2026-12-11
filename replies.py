@@ -307,8 +307,8 @@ def run(imap, log_path, template, export, out_dir, out_root, earlier_export=None
              'replied, changed': 'REPLIED, DUE DATE ALREADY CHANGED',
              'reply from an address not emailed': 'REPLIES FROM AN ADDRESS NOT EMAILED: match by hand',
              'no reply yet': 'NO REPLY YET',
-             OFFICE_ITSELF: "EMAILED AT THE OFFICE'S OWN ADDRESS (in GES as the customer's): they did not get it; "
-                            "Jade puts their own address in GES, then they are emailed again"}
+             OFFICE_ITSELF: "EMAILED AT THE OFFICE'S OWN ADDRESS (GES's stand-in for a customer with no email): "
+                            "they did not get it; a phone call, if they are to be asked"}
     for part, head in heads.items():
         rows_ = [r for r in out if r['part'] == part]
         lines.append(f'{head}: {len(rows_) or "none"}')

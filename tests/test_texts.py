@@ -119,7 +119,7 @@ class Texts(unittest.TestCase):
         self.assertIn('moved', reasons['3 C Road'])
         self.assertIn('no UK mobile', reasons['4 D Road'])
         self.assertIn('a no by phone', reasons['6 F Road'])
-        self.assertIn("the office's own email", reasons['7 G Road'])   # its own message is not a reply
+        self.assertIn("no email of their own", reasons['7 G Road'])   # its own message is not a reply
         self.assertNotIn('1 A Road', reasons)                     # replied: no text, not a problem
         self.assertIn('Emailed less than 5 days ago (no text yet): 1, the first ready on 7 January 2027', out)
 
