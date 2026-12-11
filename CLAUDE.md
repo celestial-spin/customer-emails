@@ -382,8 +382,10 @@ Phil's choosing, 11 December 2026). **First practice text sent 11 December 2026*
 the test mobile, from the name AHSHeating (sms_sender until the reply number comes), the
 text for the top customer, from `out/test-texts-2026-12-11` (a test folder: not sent to
 customers). The first try was refused (HTTP 401): the header needs "JWT " before the
-token. Still to come: the reply number (then sms_sender), and a second practice text to
-test a reply.
+token. A second, with Phil's wording, from `out/test-texts-2026-12-11-b`: The SMS Works
+answered HTTP 201 with messageid, status (SENT), credits (left: 48), creditsUsed and
+messageparts, so the log's message_id is read right. Still to come: the reply number
+(then sms_sender), and a practice text to test a reply.
 **Waiting on Phil** before the first send (was January 2027): the wording (the template, a
 draft); the sender name (4 to 11 letters or digits, no spaces; "AHS" is too short; generic
 words such as Reminder, Reply, Info are blocked by the networks), or a reply number
