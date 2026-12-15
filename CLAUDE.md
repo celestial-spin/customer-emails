@@ -174,8 +174,11 @@ is done only on Phil's word for that folder.
    and dates-log.csv). Then services Tuesday 3 November (5 emails, 7 December 2026) and
    Wednesday 4 to Sunday 8 November 2026 (12 emails, 8 December 2026,
    `out/trial-serviced-2026-11-04_to_2026-11-08`). Phil's own house, recorded in GES under
-   the firm's name, is held back and left out (Phil, 8 December 2026). Next, on Phil's
-   word: `--next-week`, services from Monday 9 November 2026. A "service date" is the due
+   the firm's name, is held back and left out (Phil, 8 December 2026). Services Monday 9
+   to Sunday 15 November 2026: 19 emails, 15 December 2026
+   (`out/serviced-2026-11-09_to_2026-11-15`; the week's folders are named by service
+   dates from here). Next, on Phil's word: `--next-week`, services from Monday
+   16 November 2026. A "service date" is the due
    date less a year, not read from a gas record: two "weekend services" were a customer
    invoiced on 26 October and one with no invoice (8 December 2026). The week 1 and week 2 folders made before the test are marked
    superseded and are not sent. The password is in the
