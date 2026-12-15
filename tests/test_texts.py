@@ -24,7 +24,7 @@ PEOPLE = [('ann@example.com', '1 A Road', '2026-12-06', '02/11/2027', '07700 900
           ('bob@example.com', '2 B Road', '2026-12-06', '02/11/2027', '+44 7700 900002', 'Bob'),  # text
           ('cy@example.com', '3 C Road', '2026-12-06', '02/05/2027', '07700 900003', 'Cy'),       # moved
           ('di@example.com', '4 D Road', '2026-12-06', '02/11/2027', '0115 900 0004', 'Di'),      # landline
-          ('ed@example.com', '5 E Road', '2027-01-02', '02/11/2027', '07700 900005', 'Ed'),       # too soon
+          ('ed@example.com', '5 E Road', '2027-01-03', '02/11/2027', '07700 900005', 'Ed'),       # too soon
           ('fi@example.com', '6 F Road', '2026-12-06', '01/11/2027', '07700 900006', 'Fi'),       # said no
           ('office@example.co.uk', '7 G Road', '2026-12-06', '02/11/2027', '07700 900007', 'Gus')]  # office's own
 
@@ -123,7 +123,7 @@ class Texts(unittest.TestCase):
         self.assertIn('a no by phone', reasons['6 F Road'])
         self.assertIn("no email of their own", reasons['7 G Road'])   # its own message is not a reply
         self.assertNotIn('1 A Road', reasons)                     # replied: no text, not a problem
-        self.assertIn('Emailed less than 5 days ago (no text yet): 1, the first ready on 7 January 2027', out)
+        self.assertIn('Emailed less than 3 days ago (no text yet): 1, the first ready on 6 January 2027', out)
 
     def test_an_old_export_is_refused(self):
         code, _, err = self.prepare(today=date(2027, 1, 9))

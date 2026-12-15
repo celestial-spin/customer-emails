@@ -24,8 +24,8 @@ prepare
      its due date in GES is still in the old month ("kept" in conversion.py):
        not moved (a yes entered, or a booking), not the one-day mark of a no
        by phone, and found in the export;
-     the email went at least --days days ago (default 5: Phil, 10 December
-       2026, five days is enough to answer an email; it was 14);
+     the email went at least --days days ago (default 3: Phil, 15 December
+       2026; it was 14, then 5 from 10 December 2026);
      not texted before for this template (texts-log.csv);
      a UK mobile number in the export's Contact Number (07..., or +44 7...).
    One text per mobile number: a landlord emailed about several properties
@@ -371,7 +371,7 @@ def main(argv=None, imap_factory=replies.connect, password_reader=send.keychain_
     pp = sub.add_parser('prepare', help='write a folder of texts; sends nothing')
     pp.add_argument('--export', help='a Gas Service Due export (default: the newest)')
     pp.add_argument('--max-export-age', type=int, default=2, metavar='DAYS')
-    pp.add_argument('--days', type=int, default=5, help='days after the email before a text (default 5)')
+    pp.add_argument('--days', type=int, default=3, help='days after the email before a text (default 3)')
     pp.add_argument('--template', default='service-to-summer')
     pp.add_argument('--log', default=str(HERE / 'sent-log.csv'))
     pp.add_argument('--out', help='the new folder (default out/texts-<today>)')

@@ -200,8 +200,8 @@ is done only on Phil's word for that folder.
    text it (the text asks about an email they never got). That one customer was
    emailed in name only: conversion.py still counts the property among those emailed.
 3a. **Reminder texts, later, not in the trial** (Phil, 6 December 2026): a short text to
-   customers emailed who have not replied, 5 days after the email (Phil, 10 December 2026;
-   it was two weeks), so the trial
+   customers emailed who have not replied, 3 days after the email (Phil, 15 December 2026;
+   it was two weeks, then 5 days from 10 December 2026), so the trial
    measures the email alone. Not replied = due date not moved in a fresh export (as
    conversion.py counts kept), less anyone who replied by email or rang (a no, a question,
    a booking Jade has not yet entered). A no by phone, or by any way the tool cannot
@@ -341,7 +341,7 @@ same kind of answer is not sent twice for a property without `--again`.
 ## Texts (built 10 December 2026)
 
 `texts.py prepare` reads the mailbox (as replies.py) and the newest export, and texts only
-a property emailed at least 5 days before (Phil, 10 December 2026) whose customer has not replied by email and
+a property emailed at least 3 days before (Phil, 15 December 2026; 5 from 10 December) whose customer has not replied by email and
 whose due date in GES is still in the old month (not moved, not the one-day mark of a no,
 found in the export), with a UK mobile, not texted before; one text per mobile. It refuses
 an export over 2 days old, since a yes Jade has entered shows only in a fresh one. Each
