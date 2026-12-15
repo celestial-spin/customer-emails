@@ -187,7 +187,7 @@ is done only on Phil's word for that folder.
    waits on Phil's word for that folder; the week after week 1 is the recommended gap.
 2. October 2027 (Phil, 15 December 2026): by service week, alongside the November weeks,
    with `--serviced-from`/`--serviced-to` (`--next-week` takes the latest date sent, so
-   it is not thrown). Services Monday 19 to Sunday 25 October 2026: 18 emails prepared
+   it is not thrown). Services Monday 19 to Sunday 25 October 2026: 18 emails sent
    15 December 2026 (`out/serviced-2026-10-19_to_2026-10-25`), moved to April as the
    six-month rule gives. Services 1 to 18 October 2026 are lower priority: done at the
    end, only if more still need moving, and their new dates are chosen afresh then, to
