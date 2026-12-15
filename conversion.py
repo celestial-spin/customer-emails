@@ -16,7 +16,9 @@ service was originally due, not on the day they said yes:
 2. Reads the newest *_gas-service-reports.csv in ~/Projects/AHS/data/ges-exports/
    (or --export), matching each property by its job address (capitals and
    spacing ignored). Where the address has several rows, the row with the same
-   email address is used.
+   email address is used; if that still leaves several, a row whose due date
+   was already past when the email went is an old record and is left out
+   (15 December 2026: three properties had one).
 3. Compares each property's due date now with its original one:
      rescheduled          now in the new month (six months before the original)
      rescheduled, serviced  in the new month a year or more on: serviced in the
@@ -66,6 +68,8 @@ CONSOLE_DIR = HERE.parent / 'console' / 'artefacts' / 'customer-emails'
 DAILY_COLS = ['original_due_date', 'emailed', 'rescheduled', 'daily_pct',
               'week_emailed', 'week_rescheduled', 'week_pct', 'total_emailed', 'total_rescheduled']
 COUNTED = ('rescheduled', 'rescheduled, serviced')
+FIGURES_COLS = ['run_date', 'export', 'week', 'emailed_on', 'emailed', 'replied_by_email', 'texted', 'moved',
+                'said_no', 'kept', 'other_or_not_found', 'moved_pct']
 
 
 def key(address):
@@ -115,6 +119,15 @@ def kind(original, now):
     return 'other move'
 
 
+def due_of(row, fixes):
+    if row['_index'] in fixes:
+        return fixes[row['_index']]
+    try:
+        return datetime.strptime((row.get(COL_DUE) or '').strip(), '%d/%m/%Y').date()
+    except ValueError:
+        return None
+
+
 def classify(sent, export_rows, fixes=None):
     """fixes: {index in export_rows: the date to use}, from prepare.stopgap_dates."""
     fixes = fixes or {}
@@ -125,6 +138,12 @@ def classify(sent, export_rows, fixes=None):
         rows = by_address.get(key(p['job_address']), [])
         if len(rows) > 1:
             rows = [r for r in rows if (r.get(COL_EMAIL) or '').strip().lower() == p['email'].lower()]
+        if len(rows) > 1 and p.get('sent_on'):
+            # an old record left at the address (8 and 15 December 2026: three properties): a due date
+            # already past when the email went is not the current one; a move or the mark is always later
+            sent_day = date.fromisoformat(p['sent_on'])
+            current = [r for r in rows if not (due_of(r, fixes) and due_of(r, fixes) < sent_day)]
+            rows = current or rows
         dues = {(fixes[r['_index']].strftime('%d/%m/%Y') if r['_index'] in fixes else (r.get(COL_DUE) or '').strip(),
                  r['_index'] in fixes) for r in rows}
         p['new_month'] = prepare.month_label(*months_earlier(p['original'].year, p['original'].month))
@@ -170,6 +189,65 @@ def daily(props):
     return days
 
 
+def addresses_in(log_path, col, keep):
+    """Job address keys in a log (column col, ' | ' between several) whose row passes keep."""
+    found = set()
+    if log_path and Path(log_path).exists():
+        with open(log_path, newline='', encoding='utf-8') as f:
+            for r in csv.DictReader(f):
+                if keep(r):
+                    found.update(key(a) for a in (r.get(col) or '').split(' | ') if a.strip())
+    return found
+
+
+def year_before(d):
+    try:
+        return d.replace(year=d.year - 1)
+    except ValueError:  # 29 February
+        return d.replace(year=d.year - 1, day=28)
+
+
+def by_week(props, dates_log, template, replies_log=None, texts_log=None):
+    """The figures for each week sent (dates-log.csv), then any other emails, then all."""
+    replied = addresses_in(replies_log, 'job_address', lambda r: r['part'].startswith('replied'))
+    texted = addresses_in(texts_log, 'job_addresses',
+                          lambda r: r['template'] == template and r['result'] == 'sent')
+
+    def figures(week, on, group):
+        moved = sum(p['kind'] in COUNTED for p in group)
+        return {'week': week, 'emailed_on': on, 'emailed': len(group),
+                'replied_by_email': sum(key(p['job_address']) in replied for p in group),
+                'texted': sum(key(p['job_address']) in texted for p in group),
+                'moved': moved, 'said_no': sum(p['kind'] == 'said no' for p in group),
+                'kept': sum(p['kind'] == 'kept' for p in group),
+                'other_or_not_found': sum(p['kind'] in ('other move', 'not found') for p in group),
+                'moved_pct': pct(moved, len(group))}
+
+    rows, placed = [], set()
+    for d_from, d_to, on, _ in (prepare.dates_done(dates_log, template) if dates_log else []):
+        group = [p for p in props if d_from <= p['original'] <= d_to]
+        placed.update(id(p) for p in group)
+        rows.append(figures(f'services {year_before(d_from):%d/%m} to {year_before(d_to):%d/%m/%Y}', on, group))
+    rest = [p for p in props if id(p) not in placed]
+    if rest:
+        rows.append(figures('other emails', '', rest))
+    rows.append(figures('all', '', props))
+    return rows
+
+
+def record_figures(log_path, rows, run_date, export_name):
+    """Puts this run's figures in figures-log.csv: one set per day and export, the day's latest
+    run replacing an earlier one; earlier days are kept, a record of how the numbers change
+    (Phil, 15 December 2026). Counts only."""
+    kept = []
+    if Path(log_path).exists():
+        with open(log_path, newline='', encoding='utf-8') as f:
+            kept = [r for r in csv.DictReader(f) if (r['run_date'], r['export']) != (run_date, export_name)]
+    new = [{**r, 'run_date': run_date, 'export': export_name} for r in rows]
+    write_csv(log_path, FIGURES_COLS, kept + new)
+    return len(new)
+
+
 def write_csv(path, cols, rows):
     with open(path, 'w', newline='', encoding='utf-8') as f:
         w = csv.DictWriter(f, fieldnames=cols, extrasaction='ignore')
@@ -184,7 +262,8 @@ def page(data):
     return template.replace('/*DATA*/null', blob)
 
 
-def run(export, log_path, template, out_dir, console_dir, today=None, earlier_export=None):
+def run(export, log_path, template, out_dir, console_dir, today=None, earlier_export=None,
+        dates_log=None, replies_log=None, texts_log=None, figures_log=None):
     today = today or date.today()
     export = Path(export)
     sent, no_date = read_sent(log_path, template)
@@ -212,6 +291,18 @@ def run(export, log_path, template, out_dir, console_dir, today=None, earlier_ex
              f'Emails left out, no due date recorded (tests to one customer): {no_date}',
              'Stop-gap for GES\'s due-date bug: ' + (f'{Path(earlier_export).name}, used for '
              f'{sum(bool(p.get("stopgap")) for p in props)} properties' if earlier_export else 'not used'), '']
+    weeks = by_week(props, dates_log, template, replies_log, texts_log)
+    lines.append('BY WEEK (replied by email: as of the last replies.py run; a yes by text or phone shows as moved)')
+    for r in weeks:
+        share = '' if r['moved_pct'] is None else f" ({r['moved_pct']}%)"
+        lines.append(f"  {r['week']:<33} {r['emailed_on']:<10} emailed {r['emailed']:>3} | replied by email "
+                     f"{r['replied_by_email']:>3} | texted {r['texted']:>3} | moved {r['moved']:>3}{share}"
+                     f" | said no {r['said_no']} | kept {r['kept']} | other or not found {r['other_or_not_found']}")
+    write_csv(out_dir / 'by-week.csv', FIGURES_COLS[2:], weeks)
+    if figures_log:
+        added = record_figures(figures_log, weeks, today.isoformat(), export.name)
+        lines.append(f'Recorded in {Path(figures_log).name}: {added} rows (one per week; the day\'s latest run)')
+    lines.append('')
     for k in ('said no', 'other move', 'not found'):
         listed = [p for p in props if p['kind'] == k]
         lines.append(f'{k.upper()}, not counted' + (', for Phil to look at' if k != 'said no' else '') + ': ' + ('none' if not listed else str(len(listed))))
@@ -239,11 +330,13 @@ def main(argv=None):
     earlier = None if a.earlier_export.lower() == 'none' else a.earlier_export
     try:
         export = Path(a.export) if a.export else newest_export(EXPORTS)
-        lines = run(export, a.log, a.template, a.out, a.console_dir, earlier_export=earlier)
+        lines = run(export, a.log, a.template, a.out, a.console_dir, earlier_export=earlier,
+                    dates_log=HERE / 'dates-log.csv', replies_log=HERE / 'replies-log.csv',
+                    texts_log=HERE / 'texts-log.csv', figures_log=HERE / 'figures-log.csv')
     except Stop as e:
         print(f'STOPPED: {e}', file=sys.stderr)
         return 1
-    print('\n'.join(lines[:10]))
+    print('\n'.join(lines[:next(i for i, x in enumerate(lines) if x.startswith('SAID NO'))]))
     print(f'Lists for Phil: {Path(a.out) / "summary.txt"}')
     print(f'Chart: {Path(a.console_dir) / "conversion.html"}')
     return 0

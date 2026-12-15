@@ -44,6 +44,13 @@ class Conversion(unittest.TestCase):
         with open(path, newline='', encoding='utf-8') as f:
             return list(csv.DictReader(f))
 
+    def test_an_old_record_at_the_address_is_left_out(self):
+        self.write_log([('ann@example.com', '1 A Road', '2027-11-02', 'sent', '2026-12-07T09:00:00')])
+        self.write_export([['20/11/2025', '1 A Road', 'Ann Lee', '', 'ann@example.com'],
+                           ['02/05/2027', '1 A Road', 'Ann Lee', '', 'ann@example.com']])
+        self.run_it()
+        self.assertEqual(self.read(self.out / 'properties.csv')[0]['kind'], 'rescheduled')
+
     def test_kinds(self):
         nov = date(2027, 11, 3)
         self.assertEqual(conversion.kind(nov, date(2027, 5, 1)), 'rescheduled')

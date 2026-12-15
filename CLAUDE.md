@@ -115,8 +115,9 @@ Its first use: asking customers to move their yearly boiler service from winter 
   send starts. `prepare.py` refuses a range that overlaps one in it and lists the ranges
   done in its summary; `send.py` refuses a folder whose dates another folder has sent.
   Never delete it either. Both logs are kept out of git.
-- `replies-log.csv` and `texts-log.csv` (out of git; never delete them): every email reply
-  and every text (Texts, below).
+- `replies-log.csv`, `texts-log.csv` and `figures-log.csv` (out of git; never delete them):
+  every email reply, every text (Texts, below), and the figures by week over time
+  (Conversion, below).
 - `greetings-by-hand.csv` (out of git): Phil's greetings for customers whose first name
   the tool cannot work out (email, first_name, decided, note). The export has no contact
   name, so a firm's contact's name must come from here.
@@ -184,16 +185,21 @@ is done only on Phil's word for that folder.
    superseded and are not sent. The password is in the
    Keychain and the test reached the office Inbox and Sent (2 December 2026). Each send
    waits on Phil's word for that folder; the week after week 1 is the recommended gap.
-2. October 2027, after the trial, in five runs given by date (`--due-from`/`--due-to`,
-   since `--next-week` only moves forward): 1–7, 8–14, 15–21, 22–28 and 29–31 October
-   (15, 13, 16, 18 and 5 due in the 28 November export). Then `--next-week` from 15
-   November.
+2. October 2027 (Phil, 15 December 2026): by service week, alongside the November weeks,
+   with `--serviced-from`/`--serviced-to` (`--next-week` takes the latest date sent, so
+   it is not thrown). Services Monday 19 to Sunday 25 October 2026: 18 emails prepared
+   15 December 2026 (`out/serviced-2026-10-19_to_2026-10-25`), moved to April as the
+   six-month rule gives. Services 1 to 18 October 2026 are lower priority: done at the
+   end, only if more still need moving, and their new dates are chosen afresh then, to
+   fit the calendar as it stands (Phil, 15 December 2026).
 3. The count: `python3 conversion.py` after each fresh export (section Conversion).
    **A duplicate record** (8 December 2026): one property emailed (serviced Sunday
    8 November 2026) has two rows in the export, the old one due November 2025, both with
    the same email, so replies.py and conversion.py cannot tell which is current and show
-   it as not found. Phil was advised that Jade archive or delete the old record in GES;
-   if that cannot be done, the tool could skip rows already past due when the email went.
+   it as not found. Two more on 15 December 2026, so the tools now leave out a row whose
+   due date was already past when the email went, where an address has several rows with
+   the same email (conversion.py's classify; replies.py and texts.py use it). Jade may
+   still archive the old records in GES.
    **The office's own address in GES** (11 December 2026): a customer with no email of
    their own has the office's address in GES in its place, on purpose (Phil). 4 records
    had it then. One was emailed on 8 December 2026, so that email went to the office
@@ -282,6 +288,15 @@ serviced there); one a day from its original date said no (Jade's mark for a no 
 phone, under What comes next); one still in its old month is kept; any other date, or no row in the
 export, is not counted and is listed in `out/conversion/summary.txt` for Phil. A yes
 counts only once Jade has changed the due date in GES.
+
+**The figures, by week** (Phil, 15 December 2026: keep a record of the numbers sent,
+replied, moved). Each run's summary has a table: for each week sent (dates-log.csv), the
+date emailed, emailed, replied by email (replies-log.csv, as of the last replies.py run),
+texted (texts-log.csv), moved, said no, kept, other or not found, and the share moved;
+then any other emails, then all. Written to `out/conversion/by-week.csv`, and kept over
+time in `figures-log.csv` (out of git, counts only; never delete it): one set per day and
+export, the day's latest run replacing an earlier one. A yes by text or phone shows only
+as moved. Run replies.py first, then conversion.py, for the day's figures.
 
 What it shows (Phil's choice): the daily rate, the rolling week's rate (the 7 days ending
 that day) and the running total rescheduled, each line turned on and off by a button.
