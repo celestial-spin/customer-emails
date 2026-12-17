@@ -196,7 +196,7 @@ is done only on Phil's word for that folder.
    `--days-later 10` (the same day six months earlier plus 10 days: 22 to 28 April 2027;
    the email says "late April 2027" and "mid March 2027"). The new due date is kept in
    the folder's messages.json (`new_due_dates`), and respond.py answers a yes with it, so
-   Jade sets that date in GES (the summary lists each one). 10 emails prepared,
+   Jade sets that date in GES (the summary lists each one). 10 emails sent 17 December 2026,
    `out/serviced-2026-10-12_to_2026-10-18`; a first folder for April was superseded.
 3. The count: `python3 conversion.py` after each fresh export (section Conversion).
    **A duplicate record** (8 December 2026): one property emailed (serviced Sunday
