@@ -21,8 +21,10 @@ customer is told, by email, from the office mailbox:
                                 days before it (prepare.GES_REMINDER_DAYS: 50,
                                 then 40 from March 2027), said as early, mid or
                                 late in a month ("late March 2027"). The new due date is
-                                --new-due, the date Jade set, or else the old due
-                                date six months earlier.
+                                --new-due, the date Jade set, or else the date the
+                                first email gave (its folder's new_due_dates,
+                                from 17 December 2026), or else the old due date
+                                six months earlier.
   --email-changed NEW           the customer asked for their email address to be
                                 changed, and Jade has changed it in GES: they are
                                 told so, with NEW copied in (Phil, 8 December 2026)
@@ -106,6 +108,22 @@ def greeting(out_root, email_):
     raise Stop(f'no prepared email to {email_} in {out_root}, so no greeting')
 
 
+def prepared_new_due(out_root, email_, job_address):
+    """The new due date the first email gave, from its prepared folder (new_due_dates, written
+    from 17 December 2026), or None for an older folder (then six months earlier)."""
+    key, want = replies.mailbox_key(email_), conversion.key(job_address)
+    for path in sorted(Path(out_root).glob('*/messages.json')):
+        if path.parent.name.startswith(('superseded', 'test-')):
+            continue
+        for m in json.loads(path.read_text(encoding='utf-8')).get('messages', []):
+            if replies.mailbox_key(m.get('email')) != key or not m.get('new_due_dates'):
+                continue
+            for a, d in zip(m.get('job_addresses', []), m['new_due_dates']):
+                if conversion.key(a) == want:
+                    return date.fromisoformat(d)
+    return None
+
+
 def latest_reply(imap, prop):
     """(address replied from, Message-ID, References) of the customer's latest reply, or None."""
     messages = replies.read_mailbox(imap, prop['sent_at'].date())
@@ -142,9 +160,10 @@ def append_log(log_path, row):
         w.writerow(row)
 
 
-def values_for(a, prop, settings, first):
+def values_for(a, prop, settings, first, prepared_due=None):
     original = prop['original']
-    new_due = datetime.strptime(a.new_due, '%Y-%m-%d').date() if a.new_due else six_months_earlier(original)
+    new_due = (datetime.strptime(a.new_due, '%Y-%m-%d').date() if a.new_due
+               else prepared_due or six_months_earlier(original))
     values = {**settings, 'first_name': first, 'job_address': ' '.join(prop['job_address'].split()),
               'original_subject': replies.bare_subject_text(prop['subject']),
               'new_month': f'{new_due:%B %Y}', 'new_month_name': f'{new_due:%B}'}
@@ -174,7 +193,8 @@ def main(argv=None, smtp_factory=smtplib.SMTP_SSL, imap_factory=replies.connect,
     kind.add_argument('--reminder', action='store_true', help='no date asked for: tell them when the reminder comes')
     kind.add_argument('--email-changed', metavar='NEW', help='their email address is changed in GES to NEW; NEW is copied in')
     p.add_argument('--time', help='with --booked: "in the morning", say')
-    p.add_argument('--new-due', metavar='YYYY-MM-DD', help='the new due date Jade set (default: six months earlier)')
+    p.add_argument('--new-due', metavar='YYYY-MM-DD',
+                   help='the new due date Jade set (default: the date the first email gave, else six months earlier)')
     p.add_argument('--send', action='store_true', help='send it (without, it is only shown)')
     p.add_argument('--test', action='store_true',
                    help='send it to the office mailbox only, "[TEST]" in the subject; nothing recorded')
@@ -195,7 +215,8 @@ def main(argv=None, smtp_factory=smtplib.SMTP_SSL, imap_factory=replies.connect,
             raise Stop('settings.local.json has no office_phone')
         prop = find_property(a.log, a.template, a.address, a.email)
         first = greeting(a.out_root, prop['email'])
-        kind_, values, detail = values_for(a, prop, settings, first)
+        kind_, values, detail = values_for(a, prop, settings, first,
+                                           prepared_new_due(a.out_root, prop['email'], prop['job_address']))
         subject, body = compose(kind_, values)
         if a.send and already_answered(a.responses_log, kind_, prop['job_address']) and not a.again:
             raise Stop(f'a {kind_} answer was already sent for {prop["job_address"]} (responses-log.csv); '

@@ -96,7 +96,8 @@ another email address, and if their GES name gives no first name (a firm's name,
 say), --first-name NAME for the greeting.
 
 Slots the template may use: {{about_properties}} (above), {{first_name}}, {{due_month}} ("November 2027"),
-{{new_month}} ("May 2027"), {{new_month_name}} ("May"), {{reminder_when}}
+{{new_month}} ("May 2027"; with --days-later, the part of the month, "late April 2027"),
+{{new_month_name}} ("May"), {{reminder_when}}
 ("late March 2027": when GES's reminder comes for the new due date, below),
 {{reminder_month_name}} (the month before the new month; no longer used), and any
 key in the settings file (settings.local.json, kept out of git), such as {{office_phone}}.
@@ -285,6 +286,18 @@ def reminder_when(new_due):
     return part_of_month(reminder_date(new_due))
 
 
+def new_due_for(due, days_later=0):
+    """The new due date: the same day six months earlier, plus days_later (Phil, 17 December
+    2026: services 12 to 18 October 2026 go to late April, 22 to 28 April 2027). It must stay
+    in the month six months earlier, or the email's month would be wrong."""
+    six = six_months_earlier(due)
+    new = six + timedelta(days=days_later)
+    if (new.year, new.month) != (six.year, six.month):
+        raise Stop(f'--days-later {days_later} takes {due:%d/%m/%Y} to {new:%d/%m/%Y}, out of '
+                   f'{MONTHS[six.month - 1]}: choose fewer days')
+    return new
+
+
 def six_months_earlier(d):
     """The same day six months before (the 31st becomes the month's last day)."""
     y, m = months_earlier(d.year, d.month)
@@ -443,7 +456,7 @@ def next_week(dates_log, template):
 
 def prepare(export, due_from, due_to, template_path, out_dir, settings_path,
             only_email=None, first_name_given=None, dates_log=None, allow_overlap=False,
-            greetings_path=None, earlier_export=None, today=None):
+            greetings_path=None, earlier_export=None, today=None, days_later=0):
     if due_to < due_from:
         raise Stop('--due-to is before --due-from')
     days = (due_to - due_from).days + 1
@@ -551,16 +564,18 @@ def prepare(export, due_from, due_to, template_path, out_dir, settings_path,
                 check.append({**b, 'reason': why})
             continue
         ny, nm = months_earlier(due.year, due.month)
+        new_dues = [new_due_for(d, days_later) for _, d in group]
         values = {**settings,
                   'about_properties': about_properties(addresses),
                   'first_name': first,
                   'due_month': month_label(due.year, due.month),
-                  'new_month': month_label(ny, nm),
+                  'new_month': part_of_month(new_dues[0]) if days_later else month_label(ny, nm),
                   'new_month_name': MONTHS[nm - 1],
                   'reminder_month_name': MONTHS[months_earlier(ny, nm, 1)[1] - 1],
-                  'reminder_when': reminder_when(six_months_earlier(due))}
+                  'reminder_when': reminder_when(new_dues[0])}
         ready.append({**base, 'first_name': first, 'job_addresses': addresses,
                       'due_dates': [d.isoformat() for _, d in group],
+                      'new_due_dates': [d.isoformat() for d in new_dues],
                       'job_address': ' | '.join(addresses),
                       'due_month': values['due_month'], 'new_month': values['new_month'],
                       'subject': render(subject_t, values),
@@ -589,7 +604,7 @@ def prepare(export, due_from, due_to, template_path, out_dir, settings_path,
                 'only_email': bool(only_email), 'allow_overlap': bool(allow_overlap),
                 'earlier_export': Path(earlier_export).name if earlier_export else None,
                 'messages': [{k: r[k] for k in ('export_line', 'email', 'customer', 'job_addresses',
-                                                'due_dates', 'subject', 'body')}
+                                                'due_dates', 'new_due_dates', 'subject', 'body')}
                              for r in ready]}
     (out_dir / 'messages.json').write_text(json.dumps(messages, indent=1, ensure_ascii=False),
                                            encoding='utf-8')
@@ -611,6 +626,13 @@ def prepare(export, due_from, due_to, template_path, out_dir, settings_path,
                   for r in here]
     else:
         lines += ['Stop-gap for GES\'s due-date bug: not used (--earlier-export none)']
+    if days_later:
+        lines += [f'New due dates: six months earlier plus {days_later} days (--days-later), so the email '
+                  'names the part of the month and the reminder for that date; respond.py answers a yes '
+                  'with the same date (new_due_dates in messages.json)']
+        lines += [f'  {r["customer"]} | due {date.fromisoformat(r["due_dates"][0]):%d/%m/%Y} -> new due '
+                  f'{date.fromisoformat(r["new_due_dates"][0]):%a %d/%m/%Y} ({r["new_month"]}), reminder '
+                  f'{reminder_when(date.fromisoformat(r["new_due_dates"][0]))}' for r in ready]
     lines += ['Greetings given by hand (greetings-by-hand.csv): ' + ('none' if not by_hand else '')]
     lines += [f'  {b["customer"]} | {b["job_address"]} | greeted as {f}' for b, f in by_hand]
     lines += [f'Greetings and addresses, for Phil to scan ({len(ready)}): customer in GES | '
@@ -651,6 +673,9 @@ def main(argv=None):
     p.add_argument('--serviced-to', help='in place of --due-to: the last service date (a year before)')
     p.add_argument('--next-week', action='store_true',
                    help='the 7 days after the last due date sent, in place of --due-from and --due-to')
+    p.add_argument('--days-later', type=int, default=0, metavar='N',
+                   help='new due date N days after the same day six months earlier; the email then says '
+                        '"late April 2027" and the reminder for that date (default 0: "April 2027")')
     p.add_argument('--allow-overlap', action='store_true',
                    help='the override: prepare due dates already sent (the sent log still skips those sent)')
     p.add_argument('--template', required=True)
@@ -681,7 +706,8 @@ def main(argv=None):
             raise Stop('give --due-from and --due-to, or --next-week')
         out = a.out or str(HERE / 'out' / f'{Path(a.template).stem}_{due_from}_to_{due_to}')
         lines = prepare(a.export, due_from, due_to, a.template, out, a.settings,
-                        a.only_email, a.first_name, a.dates_log, a.allow_overlap, a.greetings, earlier)
+                        a.only_email, a.first_name, a.dates_log, a.allow_overlap, a.greetings, earlier,
+                        days_later=a.days_later)
         lines.append(f'Folder: {out}')
     except Stop as e:
         print(f'STOPPED: {e}', file=sys.stderr)

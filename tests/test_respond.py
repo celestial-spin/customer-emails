@@ -138,6 +138,16 @@ class Respond(unittest.TestCase):
         self.assertTrue(msg['Subject'].startswith('[TEST] Re: '))
         self.assertFalse(self.responses.exists())
 
+    def test_the_new_due_date_the_first_email_gave_is_used(self):
+        path = self.tmp / 'out' / 'trial' / 'messages.json'
+        data = json.loads(path.read_text(encoding='utf-8'))
+        data['messages'][1].update({'job_addresses': ['2 B Road'], 'new_due_dates': ['2027-05-12']})
+        path.write_text(json.dumps(data), encoding='utf-8')
+        _, out, _ = self.run_it('--address', '2 B Road', '--reminder')
+        self.assertIn('early April 2027', out)  # 40 days before 12 May; six months earlier would be mid April
+        _, out, _ = self.run_it('--address', '2 B Road', '--reminder', '--new-due', '2027-05-01')
+        self.assertIn('late March 2027', out)                   # --new-due still wins
+
     def test_new_due_given(self):
         _, out, _ = self.run_it('--address', '2 B Road', '--reminder', '--new-due', '2027-05-31')
         self.assertIn('late April 2027', out)

@@ -183,6 +183,27 @@ class EndToEnd(unittest.TestCase):
         for name in ('check.csv', 'summary.txt', 'previews.txt', 'messages.json', 'send-list.csv'):
             self.assertNotIn('bad.example', (self.tmp / 'out' / name).read_text(encoding='utf-8'), name)
 
+    def test_days_later_names_the_part_of_the_month_and_its_reminder(self):
+        export = self.export([['05/11/2027', '1 A Road', 'Ann Lee', '', 'ann@example.com']])
+        self.assertEqual(self.run_main(export, extra=('--days-later', '10')), 0)
+        m = json.loads((self.tmp / 'out' / 'messages.json').read_text(encoding='utf-8'))['messages'][0]
+        self.assertEqual(m['new_due_dates'], ['2027-05-15'])
+        self.assertEqual(m['subject'], 'Move it to mid May 2027?')
+        self.assertIn('May instead', m['body'])
+        self.assertIn('Reminder in early April 2027.', m['body'])        # 40 days before 15 May
+        self.assertIn('new due Sat 15/05/2027 (mid May 2027)', (self.tmp / 'out' / 'summary.txt').read_text())
+
+    def test_days_later_must_stay_in_the_month(self):
+        export = self.export([['05/11/2027', '1 A Road', 'Ann Lee', '', 'ann@example.com']])
+        self.assertEqual(self.run_main(export, extra=('--days-later', '30')), 1)
+        self.assertFalse((self.tmp / 'out').exists())
+
+    def test_without_days_later_the_new_due_is_six_months_earlier(self):
+        export = self.export([['05/11/2027', '1 A Road', 'Ann Lee', '', 'ann@example.com']])
+        self.assertEqual(self.run_main(export), 0)
+        m = json.loads((self.tmp / 'out' / 'messages.json').read_text(encoding='utf-8'))['messages'][0]
+        self.assertEqual((m['new_due_dates'], m['subject']), (['2027-05-05'], 'Move it to May 2027?'))
+
     def test_greeting_by_hand_needs_one_customer(self):
         export = self.export([['05/11/2027', '1 A Road', 'Ann Lee', '', 'ann@example.com']])
         self.assertEqual(self.run_main(export, extra=('--first-name', 'Phil')), 1)
