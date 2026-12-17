@@ -367,7 +367,11 @@ that morning replied within two hours.
   2026). The tool still knows them by the address emailed (sent-log.csv), so a later
   reply from NEW shows under "replies from an address not emailed", matched by hand.
 It answers the customer's latest email reply, in the same thread and to the address they
-replied from, or emails the address emailed if they rang. Without `--send` it only shows
+replied from, or emails the address emailed if they rang. GES's automated reminder goes by
+email (Phil, 17 December 2026), so a customer who asks to be reminded by email needs
+nothing more than the usual answer. The surgery greeted by hand is answered at the
+address emailed, though its practice manager replied from her own address (Phil,
+17 December 2026: until the surgery says otherwise). Without `--send` it only shows
 the email. **Sent only once Phil says the diary or the due date has been changed in GES.**
 Each answer is recorded in `responses-log.csv` (out of git; never delete it), and the
 same kind of answer is not sent twice for a property without `--again`.
