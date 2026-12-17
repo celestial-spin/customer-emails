@@ -5,7 +5,15 @@ What it does, in order:
   1. Reads the export by column name (console standard 6). A missing column
      stops the run with exit code 1.
   2. Keeps the properties whose gas service is due between two dates, both
-     included.
+     included. Before anything else, GES's text is checked (the console's
+     request, Phil agreed 16 December 2026): Job Address, Customer and Email
+     Address fail if they hold a web address (not Email Address), seven or more
+     digits in a row, spaces ignored (not Email Address), a line break, < > or `,
+     start with = + - @ or a tab, or are longer than 80, 60 and 80 characters. A
+     row that fails is held back, and so is every property under its email
+     address; check.csv and the summary name the field and the test, never the
+     text. Planted words with no number pass every test: Phil's scan of the
+     summary's greetings and addresses is the last check.
   3. Works out each customer's first name for the greeting, and the month the
      service would move to: six months before the month it is due.
   4. Writes, into a new folder:
@@ -133,6 +141,17 @@ NAME_WORD = re.compile(r"[A-Za-z]+(?:['-][A-Za-z]+)*")
 EMAIL = re.compile(r'[^@\s;,]+@[^@\s;,]+\.[^@\s;,]+')
 SLOT = re.compile(r'{{\s*([a-z_]+)\s*}}')
 
+# GES's text, checked before it goes into anything a customer gets (the console's request,
+# Phil agreed 16 December 2026; draft console standard 21). Someone who broke into GES
+# could plant words in a record, and Job Address goes word for word into the email.
+# Lengths: the longest in the 11 December 2026 export were 51, 34 and 40.
+TEXT_LIMITS = {COL_ADDRESS: 80, COL_CUSTOMER: 60, COL_EMAIL: 80}
+WEB_ADDRESS = re.compile(
+    r'https?:|www\.|\b[a-z0-9-]+\.(?:co\.uk|org\.uk|com|uk|net|org|eu|io|info|biz|me|app|online|site|'
+    r'xyz|ru|cn|top|link|click|ly|gl)\b', re.I)
+SEVEN_DIGITS = re.compile(r'\d(?:\s*\d){6,}')   # longest run in the 11 December export: 4
+FORMULA_START = ('=', '+', '-', '@', '\t')
+
 
 class Stop(Exception):
     """A failed precondition: the run stops with exit code 1."""
@@ -163,6 +182,9 @@ def first_name(customer):
 
 
 FIXES = [
+    ("GES's text fails", "Look at this customer's record in GES: text that fails may have been "
+                         "planted there; nothing is sent until it is put right and a fresh export taken"),
+    ('another record with this email', "Look at that record in GES (it fails a check of GES's text)"),
     ('no customer name', 'Jade adds the name in GES, or Phil gives the greeting'),
     ('firm or agent', 'Phil gives a contact\'s first name (the export has no contact name)'),
     ('more than one person', 'Phil gives the greeting, such as both first names'),
@@ -178,6 +200,36 @@ FIXES = [
     ('wrong number of fields', 'Look at the row in the export; Jade corrects it in GES'),
     ('several records', 'Phil or Jade looks in GES for the right due date (GES\'s due-date bug)'),
 ]
+
+
+def ges_text_fails(row):
+    """[(column, test failed)] for a GES export row; empty if its text passes. Contact Number
+    is not checked here: texts.py keeps only 07 and nine more digits."""
+    fails = []
+    for col, limit in TEXT_LIMITS.items():
+        value = row.get(col) or ''
+        if col != COL_EMAIL and WEB_ADDRESS.search(value):
+            fails.append((col, 'a web address'))
+        if col != COL_EMAIL and SEVEN_DIGITS.search(value):
+            fails.append((col, 'seven or more digits in a row'))
+        if '\n' in value or '\r' in value:
+            fails.append((col, 'a line break'))
+        if re.search(r'[<>`]', value):
+            fails.append((col, 'one of < > `'))
+        if value.lstrip(' ').startswith(FORMULA_START):
+            fails.append((col, 'starts with = + - @ or a tab'))
+        if len(value.strip()) > limit:
+            fails.append((col, f'longer than {limit} characters'))
+    return fails
+
+
+NOT_SHOWN = '(not shown: fails a check)'
+FIELD_KEYS = {COL_ADDRESS: 'job_address', COL_CUSTOMER: 'customer', COL_EMAIL: 'email'}
+
+
+def text_check_reason(fails):
+    return ("GES's text fails a check: " + '; '.join(f'{col}: {test}' for col, test in fails)
+            + ' (the text is not shown)')
 
 
 def fix_for(reason):
@@ -419,7 +471,7 @@ def prepare(export, due_from, due_to, template_path, out_dir, settings_path,
     rows = read_export(export)
     today = today or date.today()
     fixes, unsure = stopgap_dates(rows, read_earlier(earlier_export), today) if earlier_export else ({}, {})
-    in_range, check, restored = [], [], []
+    in_range, check, restored, failed_emails = [], [], [], set()
     for n, row in enumerate(rows, start=2):  # line 1 is the header
         base = {'export_line': n,
                 'customer': (row.get(COL_CUSTOMER) or '').strip(),
@@ -428,6 +480,10 @@ def prepare(export, due_from, due_to, template_path, out_dir, settings_path,
                 'due_date': (row.get(COL_DUE) or '').strip()}
         if only_email and base['email'].lower() != only_email.lower():
             continue
+        fails = ges_text_fails(row) if None not in row else []
+        if fails:
+            failed_emails.add(base['email'].lower())
+            base.update({FIELD_KEYS[col]: NOT_SHOWN for col, _ in fails})
         if None in row or any(v is None for v in row.values()):
             check.append({**base, 'reason': 'row has the wrong number of fields'})
             continue
@@ -446,6 +502,9 @@ def prepare(export, due_from, due_to, template_path, out_dir, settings_path,
             restored.append({**base, 'used': used})
             base['due_date'], due = used.strftime('%d/%m/%Y'), used
         if due_from <= due <= due_to:
+            if fails:
+                check.append({**base, 'reason': text_check_reason(fails)})
+                continue
             in_range.append((base, due))
 
     greetings = read_greetings(greetings_path or HERE / 'greetings-by-hand.csv')
@@ -457,6 +516,10 @@ def prepare(export, due_from, due_to, template_path, out_dir, settings_path,
         email = base['email']
         if not email:
             check.append({**base, 'reason': 'no email address'})
+            continue
+        if email.lower() in failed_emails:
+            check.append({**base, 'reason': "another record with this email address fails a check of "
+                                             "GES's text, so none of its properties is sent"})
             continue
         if not EMAIL.fullmatch(email):
             check.append({**base, 'reason': 'email address unreadable, or more than one'})
@@ -550,8 +613,10 @@ def prepare(export, due_from, due_to, template_path, out_dir, settings_path,
         lines += ['Stop-gap for GES\'s due-date bug: not used (--earlier-export none)']
     lines += ['Greetings given by hand (greetings-by-hand.csv): ' + ('none' if not by_hand else '')]
     lines += [f'  {b["customer"]} | {b["job_address"]} | greeted as {f}' for b, f in by_hand]
-    lines += [f'Greetings, for Phil to scan ({len(ready)}): customer in GES -> greeting']
-    lines += [f'  {r["customer"]} -> Dear {r["first_name"]}' for r in ready]
+    lines += [f'Greetings and addresses, for Phil to scan ({len(ready)}): customer in GES | '
+              'the address as the email names it -> greeting (the last check of GES\'s text)']
+    lines += [f'  {r["customer"]} | {" | ".join(" ".join(a.split()) for a in r["job_addresses"])} '
+              f'-> Dear {r["first_name"]}' for r in ready]
     multi = [r for r in ready if len(r['job_addresses']) > 1]
     lines += ['One email for several properties: ' + ('none' if not multi else '')]
     lines += [f'  {r["customer"]} | {r["job_address"]}' for r in multi]

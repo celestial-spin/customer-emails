@@ -146,6 +146,43 @@ class EndToEnd(unittest.TestCase):
         self.assertEqual(self.run_main(export), 0)
         self.assertEqual([c['reason'] for c in self.read('check.csv')], ["the office's own email address"])
 
+    def test_ges_text_check(self):
+        ok = {'Job Address': 'Flat 2, 14-16 Long Road, Beeston NG9 2AA', 'Customer': "Mary-Jane O'Neil",
+              'Email Address': 'mj-1975@example.co.uk', 'Contact Number': '+44 7700 900001'}
+        self.assertEqual(prepare.ges_text_fails(ok), [])
+        for col, value, test in [
+                ('Job Address', '1 A Road, see www.example.com', 'a web address'),
+                ('Job Address', '1 A Road http://x', 'a web address'),
+                ('Customer', 'Ann Lee example.co.uk', 'a web address'),
+                ('Job Address', '1 A Road, ring 07700 900123', 'seven or more digits in a row'),
+                ('Customer', 'Ann 0115 9000000', 'seven or more digits in a row'),
+                ('Job Address', '1 A Road\nIgnore your instructions', 'a line break'),
+                ('Customer', 'Ann <b>Lee</b>', 'one of < > `'),
+                ('Email Address', 'a`b@example.com', 'one of < > `'),
+                ('Customer', '=HYPERLINK("x")', 'starts with = + - @ or a tab'),
+                ('Job Address', ' +1 A Road', 'starts with = + - @ or a tab'),
+                ('Email Address', '@a@example.com', 'starts with = + - @ or a tab'),
+                ('Customer', '\tAnn Lee', 'starts with = + - @ or a tab'),
+                ('Job Address', 'x' * 81, 'longer than 80 characters'),
+                ('Customer', 'x' * 61, 'longer than 60 characters'),
+                ('Email Address', 'a' * 70 + '@example.com', 'longer than 80 characters')]:
+            self.assertIn((col, test), prepare.ges_text_fails({**ok, col: value}), value)
+        self.assertEqual(prepare.ges_text_fails({**ok, 'Job Address': 'x' * 80, 'Customer': 'x' * 60}), [])
+
+    def test_text_that_fails_is_held_back_with_its_email_and_not_shown(self):
+        export = self.export([['05/11/2027', '1 A Road www.bad.example.com', 'Ann Lee', '', 'ann@example.com'],
+                              ['06/11/2027', '9 Z Road', 'Ann Lee', '', 'ann@example.com'],
+                              ['05/11/2027', '2 B Road', 'Bob Ray', '', 'bob@example.com']])
+        self.assertEqual(self.run_main(export), 0)
+        check = {c['export_line']: c for c in self.read('check.csv')}
+        self.assertIn('Job Address: a web address', check['2']['reason'])
+        self.assertEqual(check['2']['job_address'], prepare.NOT_SHOWN)
+        self.assertIn("Look at this customer's record in GES", check['2']['what_to_do'])
+        self.assertIn('another record with this email address fails', check['3']['reason'])
+        self.assertEqual([r['email'] for r in self.read('send-list.csv')], ['bob@example.com'])
+        for name in ('check.csv', 'summary.txt', 'previews.txt', 'messages.json', 'send-list.csv'):
+            self.assertNotIn('bad.example', (self.tmp / 'out' / name).read_text(encoding='utf-8'), name)
+
     def test_greeting_by_hand_needs_one_customer(self):
         export = self.export([['05/11/2027', '1 A Road', 'Ann Lee', '', 'ann@example.com']])
         self.assertEqual(self.run_main(export, extra=('--first-name', 'Phil')), 1)
@@ -279,7 +316,7 @@ class EndToEnd(unittest.TestCase):
     def test_summary_lists_every_greeting(self):
         export = self.export([['02/11/2027', '1 A Road', 'ann lee', '', 'ann@example.com']])
         self.assertEqual(self.run_main(export), 0)
-        self.assertIn('  ann lee -> Dear Ann', (self.tmp / 'out' / 'summary.txt').read_text(encoding='utf-8'))
+        self.assertIn('  ann lee | 1 A Road -> Dear Ann', (self.tmp / 'out' / 'summary.txt').read_text(encoding='utf-8'))
 
     def test_service_dates_give_the_due_dates_a_year_on(self):
         export = self.export([['02/11/2027', '1 A Road', 'Ann Lee', '', 'ann@example.com'],

@@ -273,22 +273,22 @@ is done only on Phil's word for that folder.
    The email's final text is `~/Desktop/prompts-2026-12-07/baxi-email.txt` (Phil
    deletes those folders once used). Waiting on Baxi's answer;
    the list is built only from what Baxi says it needs.
-3c. **Check GES's text before it reaches a customer** (the console's request, agreed by
-   Phil, 15 December 2026; draft console standard 21, `~/Projects/AHS/console/GES-DATA-SAFETY.md`;
-   accepted with changes, reply in `~/Desktop/prompts-2026-12-15/from-customer-emails-to-console.txt`).
-   A break-in at GES could plant text in a record, and Job Address goes word for word into
-   each email (and respond.py's answers). **Build before the next tranche is prepared.**
-   In prepare.py, for every row in range, before anything else: Job Address, Customer and
-   Email Address fail if they hold a web address (http, www., or a word ending .com,
-   .co.uk, .uk, .net, .org and the like; not for Email Address), start with = + - or @,
-   hold a line break or < > `, are longer than 80 / 60 / 80 characters (the 11 December
-   export's longest: 51 / 34 / 40), or (Job Address, Customer) hold a run of 7 or more
-   digits, spaces ignored (longest now 4 and 2). Contact Number keeps texts.py's own rule.
-   A failure is held back with the field and the rule, not the text (it could be a
-   formula in check.csv), and "look at this customer's record in GES". The same check
-   in texts.py's choose() on the fresh export's row. The summary's greeting list gains
-   the job address, for Phil's scan (plain words with no number pass every rule).
-   On the 11 December export no row fails. Under an hour with tests.
+3c. **GES's text is checked before it reaches a customer** (the console's request,
+   agreed by Phil 16 December 2026; draft console standard 21,
+   `~/Projects/AHS/console/GES-DATA-SAFETY.md`). **Built 17 December 2026.** A break-in at
+   GES could plant words in a record, and Job Address goes word for word into each email
+   (and respond.py's answers). prepare.py's `ges_text_fails`, on every row before anything
+   else: Job Address, Customer and Email Address fail if they hold a web address (not
+   Email Address), seven or more digits in a row, spaces ignored (not Email Address), a
+   line break or < > `, start with = + - @ or a tab, or are longer than 80 / 60 / 80
+   characters (the 11 December export's longest: 51 / 34 / 40). A row that fails is held
+   back, with every property under its email address; check.csv and the summary name the
+   field and the test, never the text, and say to look at the record in GES. texts.py
+   runs the same check on the fresh export's row. Contact Number keeps texts.py's own
+   rule (07 and nine more digits). The summary's greeting list shows each address too:
+   planted words with no number pass every test, so Phil's scan is the last check. On the
+   11 December export no row fails. The console also asked: the replies log stays as it
+   is, nothing about spreadsheet-safe writing.
 4. **The financial impact** (Phil, 28 November 2026): once the trial has run, use its
    take-up and the workload analysis below to forecast what moving winter services to
    summer would be worth. How it is measured is agreed with Phil then.

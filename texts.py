@@ -27,6 +27,10 @@ prepare
      the email went at least --days days ago (default 3: Phil, 15 December
        2026; it was 14, then 5 from 10 December 2026);
      not texted before for this template (texts-log.csv);
+     the fresh export's row passes prepare.py's check of GES's text (Job
+       Address, Customer, Email Address; the console's request, 16 December
+       2026); a row that fails is named with the field and the test, not the
+       text;
      a UK mobile number in the export's Contact Number (07..., or +44 7...).
    One text per mobile number: a landlord emailed about several properties
    gets one.
@@ -148,10 +152,11 @@ def export_date(export):
 def choose(reply_rows, sent, export_rows, texts_log, template, today, days):
     """(to text: {mobile: [property rows]}, not texted: [(row, reason)], counts)."""
     sent_on = {conversion.key(p['job_address']): date.fromisoformat(p['sent_on']) for p in sent}
-    numbers = {}
+    numbers, text_fails = {}, {}
     for r in export_rows:
-        numbers.setdefault((conversion.key(r.get(prepare.COL_ADDRESS) or ''),
-                            (r.get(prepare.COL_EMAIL) or '').strip().lower()), []).append(r.get('Contact Number') or '')
+        at = (conversion.key(r.get(prepare.COL_ADDRESS) or ''), (r.get(prepare.COL_EMAIL) or '').strip().lower())
+        numbers.setdefault(at, []).append(r.get('Contact Number') or '')
+        text_fails.setdefault(at, []).extend(prepare.ges_text_fails(r))
     done = texted(texts_log, template)
     replied = {conversion.key(r['job_address']) for r in reply_rows
                if r['part'].startswith('replied') and r['job_address']}
@@ -181,6 +186,11 @@ def choose(reply_rows, sent, export_rows, texts_log, template, today, days):
         if ready > today:
             counts['too soon'] += 1
             first_due = min(first_due or ready, ready)
+            continue
+        fails = text_fails.get((k, r['email'].strip().lower()))
+        if fails:  # the fresh export's row (prepare.ges_text_fails); the text itself is not shown
+            shown = {**r, **{prepare.FIELD_KEYS[col]: prepare.NOT_SHOWN for col, _ in fails}}
+            not_texted.append((shown, prepare.text_check_reason(fails) + ": look at this customer's record in GES"))
             continue
         mobiles = {m for m in (uk_mobile(n) for n in numbers.get((k, r['email'].strip().lower()), [])) if m}
         if len(mobiles) != 1:

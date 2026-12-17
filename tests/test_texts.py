@@ -125,6 +125,20 @@ class Texts(unittest.TestCase):
         self.assertNotIn('1 A Road', reasons)                     # replied: no text, not a problem
         self.assertIn('Emailed less than 3 days ago (no text yet): 1, the first ready on 6 January 2027', out)
 
+    def test_a_record_whose_text_fails_the_check_is_not_texted_and_not_shown(self):
+        rows = self.export.read_text(encoding='utf-8').replace('Bob Lee', '=HYPERLINK(x)')
+        self.export.write_text(rows, encoding='utf-8')
+        code, out, err = self.prepare()
+        self.assertEqual(code, 0, err)
+        data = json.loads((self.tmp / 'texts' / 'texts.json').read_text(encoding='utf-8'))
+        self.assertEqual(data['texts'], [])
+        with open(self.tmp / 'texts' / 'check.csv', newline='', encoding='utf-8') as f:
+            reasons = {r['job_address']: r['reason'] for r in csv.DictReader(f)}
+        self.assertIn('Customer: starts with = + - @ or a tab', reasons['2 B Road'])
+        self.assertIn("look at this customer's record in GES", reasons['2 B Road'])
+        for name in ('check.csv', 'summary.txt', 'previews.txt'):
+            self.assertNotIn('HYPERLINK', (self.tmp / 'texts' / name).read_text(encoding='utf-8'), name)
+
     def test_an_old_export_is_refused(self):
         code, _, err = self.prepare(today=date(2027, 1, 9))
         self.assertEqual(code, 1)
