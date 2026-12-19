@@ -480,6 +480,21 @@ with that day's export (`out/workload-2026-11-28-invoices-28nov/`), 24 had none:
 November 2026 and 22 from December 2025 to October 2026, listed in its
 `no-invoice-found.txt` for Phil or Jade to look up in GES.
 
+## The sandbox (18 and 19 December 2026)
+
+Claude Code's sandbox holds every command here (`~/.claude/CLAUDE.md`, "Walls that run by
+themselves"). This project's `.claude/settings.local.json` (Phil's, made in `~/.claude`;
+never edited from here) lets out of it the commands that reach the mailbox: `send.py`,
+`respond.py`, `replies.py` and `texts.py prepare`. A let-out works only for the command
+on its own: no `cd`, `&&` or pipe, or it stays in the sandbox and fails with "nodename
+nor servname provided". A box comes up before every run of `send.py`, `respond.py` and
+`texts.py send`, and before every message to another session; tested 19 December 2026,
+after a restart, with Phil watching for which box came up (an approved box is easy to
+take for no box). Commands may write into `~/Projects/AHS/data/ges-exports`, so a fresh
+export is moved there from Downloads as before. They cannot reach Time Machine
+(`tmutil`), nor write the console's chart folder (`conversion.py`'s chart: not yet tried
+since). Results sent to the `~/.claude` session ("eco") by message, 19 December 2026.
+
 ## How a session starts and ends
 
 **At the start of every session here:** read `handovers/next-session-prompt.md` (the last

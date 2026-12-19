@@ -1,35 +1,38 @@
 # Next session: AHS customer emails
 
-*Written 8 December 2026 at close. Check it against disk before acting (invariant 8).*
+*Written 19 December 2026 at close. Check it against disk before acting (invariant 8).*
 
 Read CLAUDE.md (it loads by itself), then this.
 
 ## Where things stand
 
-- **Sent** (service-to-summer): every service of Monday 2 to Sunday 8 November 2026,
-  21 emails, in three folders: `out/trial-test-serviced-2026-11-02` (4),
-  `out/trial-serviced-2026-11-03` (5), `out/trial-serviced-2026-11-04_to_2026-11-08` (12).
-  Phil's own house was left out on his word.
-- **Replies** (8 December): 8 of 21, all yes, all asking for the reminder. Phil changed all
-  8 due dates in GES; all 8 have had the reminder answer. One also had the email-changed
-  answer (`respond.py --email-changed`, built today).
-- **Logs on disk, rows at close:** sent-log.csv 21, dates-log.csv 3, responses-log.csv 9,
-  greetings-by-hand.csv 4. If any is lower, stop and tell Phil.
-- **Backup:** Time Machine ran 8 December 2026 at 17:38 (the Seagate drive); the five
-  files above and settings.local.json in it are identical to those on disk.
-- **Tests:** 76, all OK.
+- **Emailed:** 68 properties in six service weeks (dates-log.csv): 2, 3 and 4–8 November,
+  9–15 November, 19–25 October (April) and 12–18 October (late April, `--days-later 10`,
+  sent 17 December).
+- **Answers:** every yes entered in GES has had its answer (responses-log.csv), except
+  three from the late-April week. Jade's list is
+  `~/Desktop/prompts-2026-12-19/for-jade-ges-updates.txt`. Once Phil says they are
+  changed, run `respond.py --address … --reminder` for each. The date comes from the
+  folder, so no `--new-due`.
+- **On hold:** one yes from the 9–15 November week asked for a new-boiler quote. Phil is
+  arranging it. Its due date stays as it is until he says.
+- **Texts:** 27 prepared on Saturday 19 December were not sent (texts go on weekdays) and
+  are in a superseded folder. Credits left: 39.
+- **Logs, rows at close:** sent-log 68, dates-log 6, responses-log 16, replies-log 21,
+  texts-log 9, figures-log 12, greetings-by-hand 4. If any is lower, stop and tell Phil.
+- **Tests:** 94, all OK. **Backup:** not known; the sandbox blocks `tmutil`.
+- **Messages:** sandbox results sent to the `~/.claude` session ("eco"), 19 December.
 
-## Waiting on
+## The first job (Monday 21 December)
 
-- Phil: a fresh Gas Service Due export, so replies.py and conversion.py see the 8 changed
-  dates (the newest is 4 December).
-- Jade: the duplicate record (CLAUDE.md, What comes next, item 3).
-- Baxi: its answer to Phil's email (item 3b).
+The texts. Ask Phil for a fresh Gas Service Due export and move it into
+`~/Projects/AHS/data/ges-exports/` (allowed now). Then run `python3 texts.py prepare`
+on its own, with nothing added. Expect about 34 texts, the late-April week's included.
+Then `texts.py send <folder> --test`, and `--send --expect N` on Phil's word. Then
+`replies.py` and `conversion.py` for the figures. conversion.py's chart folder is outside
+this project, so it may be refused: say so if it is.
 
-## The first job
+## Later, on Phil's word
 
-Ask Phil for the fresh export if there is none newer than 4 December in
-`~/Projects/AHS/data/ges-exports/`; then `python3 replies.py` and `python3 conversion.py`,
-and check the 8 show "replied, changed" and the chart shows 8 rescheduled. Answer any new
-reply with `respond.py` once Phil says GES is changed. The next tranche,
-`prepare.py --next-week` (services from Monday 9 November 2026), only when Phil asks.
+`prepare.py --next-week` (services from Monday 16 November 2026); services 1–11 October
+(lower priority); Baxi's answer (item 3b).
