@@ -26,7 +26,7 @@ in the one place below that someone opens at a known moment. If none fits, ask P
 | A promise to Phil, or the next session's first job | the next-session prompt (step 4) | the next session, at open |
 | A fact or preference of Phil's that other projects may want | a memory in AI-Brain | any session's memory search |
 | A script, template or wording written during the session (the scratchpad, a one-off) that will be wanted again | into the project as code or a template, with a test, committed | every session, as part of the tool |
-| Text Phil carried elsewhere (`~/Desktop/prompts-<date>/`) that is a record of what was sent or agreed (the Baxi email) | its gist and date in CLAUDE.md, and the file's path in the prompt; ask Phil before copying names into git | every session here, at the start |
+| Text Phil carried elsewhere (`~/Desktop/prompts-<date>/`), or a message sent to or received from another open session, that is a record of what was sent or agreed (the Baxi email) | its gist and date in CLAUDE.md, and in the prompt the file's path, or for a message the other session's name and the date; ask Phil before copying names into git | every session here, at the start |
 
 **2. No customer data in git** (invariant 4; console standard 12). This must print ✓:
 
