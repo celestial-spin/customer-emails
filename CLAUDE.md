@@ -396,6 +396,13 @@ and `--send --expect N`, through The SMS Works's web address with our own code; 
 in `texts-log.csv` (out of git; never delete it), so nobody is texted twice. Its opening
 notes give the rules.
 
+**Texts go on a weekday** (Phil, 19 December 2026): a text asks the customer to ring the
+office, and Jade does not usually answer the phone at weekends. A text due at a weekend
+waits for Monday, prepared afresh that day from a fresh export (so weekend replies are
+left out). 27 texts prepared on Saturday 19 December 2026 were not sent
+(`out/superseded-2026-12-19_texts-2026-12-19`; the test text reached the test mobile);
+they go on Monday 21 December 2026, with the late-April week's, on Phil's word.
+
 **Who was texted and who replied** (Phil, 10 December 2026: keep a record of both).
 Texted: `texts-log.csv`, one row per text (when, mobile, email, address, The SMS Works's
 message id). Replied by email: `replies-log.csv`, added to by every run of replies.py (and
