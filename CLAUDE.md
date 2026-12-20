@@ -295,6 +295,17 @@ is done only on Phil's word for that folder.
    planted words with no number pass every test, so Phil's scan is the last check. On the
    11 December export no row fails. The console also asked: the replies log stays as it
    is, nothing about spreadsheet-safe writing.
+3d. **A safety reminder to lapsed customers** (the console's message of 20 December 2026,
+   asked by Phil; linked to the console's task 14, service visits planned by area). Not
+   started. Counts in the 19 December export: 828 rows due before 2025 (last service
+   before 2024); 785 addresses with no later record, after GES's bug, of which 774 have an
+   email and 640 a UK mobile. Two years or more since a service (due before 20 December
+   2025): 944 addresses. **First** the ICO's PECR guidance is read: asking lapsed
+   customers to book probably counts as marketing, needing consent or soft opt-in and an
+   opt-out in every message, which Phil ruled out for the current emails. Phil decides.
+   Then about a session: a new template, a batch chooser (the one-week limit and the
+   six-month move do not fit), and figures that count bookings. Reply sent to the console
+   by message, 20 December 2026.
 4. **The financial impact** (Phil, 28 November 2026): once the trial has run, use its
    take-up and the workload analysis below to forecast what moving winter services to
    summer would be worth. How it is measured is agreed with Phil then.
