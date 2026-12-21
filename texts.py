@@ -62,6 +62,9 @@ texts-log.csv records each text's exact words.
                      each recorded in texts-log.csv (kept out of git; never
                      delete it). Refused credit or login stops the run; a
                      refused number is logged as failed and the run goes on.
+Each answer's balance ("credits") is kept in sms-credits.csv beside texts-log.csv (out of
+git), and every send step opens with "Credits left: about N", warning when fewer than the
+texts waiting (Phil, 21 December 2026; it costs nothing).
 Sent to customers only on Phil's word for that folder.
 """
 import argparse
@@ -317,12 +320,47 @@ def write_for_jade(folder, texts_log, texts):
     return len(done)
 
 
+def note_credits(path, answer, kind, stamp):
+    """Keeps the balance The SMS Works gives in each answer ("credits"), tests included, in
+    sms-credits.csv beside texts-log.csv (Phil, 21 December 2026: know the balance without
+    logging in; it costs nothing, being read from answers already received)."""
+    if isinstance(answer, dict) and isinstance(answer.get('credits'), (int, float)):
+        new = not Path(path).exists()
+        with open(path, 'a', newline='', encoding='utf-8') as f:
+            w = csv.writer(f)
+            if new:
+                w.writerow(['time', 'kind', 'credits'])
+            w.writerow([stamp, kind, int(answer['credits'])])
+
+
+def last_credits(path):
+    """(when, credits) from the latest answer, or None. The SMS Works's figure seems to lag by
+    a text at times (two texts in a row both gave 40, 11 December 2026), hence "about"."""
+    if not Path(path).exists():
+        return None
+    with open(path, newline='', encoding='utf-8') as f:
+        rows = list(csv.DictReader(f))
+    return (rows[-1]['time'], int(rows[-1]['credits'])) if rows else None
+
+
+def say_credits(path, waiting=None):
+    known = last_credits(path)
+    if not known:
+        return
+    print(f'Credits left: about {known[1]} (The SMS Works, {known[0][:16].replace("T", " ")}).')
+    if waiting and known[1] < waiting:
+        print(f'WARNING: {waiting} waiting but about {known[1]} credits: the run will stop when they '
+              'run out. Top up first, or send now and run the same command again after a top-up.')
+
+
 def run_send(a, settings, token, post, sleep, now):
     data = json.loads((Path(a.folder) / 'texts.json').read_text(encoding='utf-8'))
     template, texts = data['template'], data['texts']
     done = texted(a.texts_log, template)
     waiting = [t for t in texts if not all(conversion.key(x) in done for x in t['job_addresses'])]
     print(f'{len(texts)} texts in {a.folder}: {len(texts) - len(waiting)} already sent, {len(waiting)} waiting.')
+    credits_log = Path(a.texts_log).parent / 'sms-credits.csv'
+    say_credits(credits_log, len(waiting) + (1 if a.test else 0))
     sender = a.sender or settings['sms_sender']
     if not (re.fullmatch(r'[A-Za-z0-9]{4,11}', sender) or re.fullmatch(r'\d{10,15}', sender)):
         raise Stop(f'the sender {sender!r} must be a name of 4 to 11 letters or digits, no spaces, '
@@ -334,6 +372,7 @@ def run_send(a, settings, token, post, sleep, now):
                                       'content': waiting[0]['content']})
         if status not in (200, 201):
             raise Stop(f'The SMS Works refused the test: HTTP {status}: {answer}')
+        note_credits(credits_log, answer, 'test', now().isoformat(timespec='seconds'))
         print(f'Test sent to {settings["test_mobile"]}: the text to {waiting[0]["customer"]}. Nothing logged.')
         print(f'The SMS Works answered (HTTP {status}): {answer}')
         return 0
@@ -355,6 +394,7 @@ def run_send(a, settings, token, post, sleep, now):
             mid = (answer.get('messageid') or answer.get('messageId') or '') if isinstance(answer, dict) else ''
             append_log(a.texts_log, {**row, 'time': stamp, 'result': 'sent', 'message_id': mid,
                                      'detail': json.dumps(answer)[:300]})
+            note_credits(credits_log, answer, 'send', stamp)
             sent += 1
             print(f'{sent + failed} of {len(waiting)}: sent to {t["customer"]}, {t["mobile"]}')
         else:
@@ -366,6 +406,7 @@ def run_send(a, settings, token, post, sleep, now):
                            'Nothing more was tried; run the same command again once it is put right')
         sleep(1)
     print(f'Done: {sent} sent, {failed} failed. The log is {a.texts_log}.')
+    say_credits(credits_log)
     n = write_for_jade(a.folder, a.texts_log, texts)
     print(f'For Jade, the {n} texted by mobile number: {Path(a.folder) / "for-jade.txt"}')
     return 0

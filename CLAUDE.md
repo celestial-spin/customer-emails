@@ -118,6 +118,11 @@ Its first use: asking customers to move their yearly boiler service from winter 
 - `replies-log.csv`, `texts-log.csv` and `figures-log.csv` (out of git; never delete them):
   every email reply, every text (Texts, below), and the figures by week over time
   (Conversion, below).
+- `sms-credits.csv` (out of git): the text balance from each answer of The SMS Works,
+  tests included; texts.py's send step opens with "Credits left: about N" and warns when
+  fewer than the texts waiting (Phil, 21 December 2026). Phil chose to let the credit run
+  out on a real round to see The SMS Works's actual refusal, then build the fail
+  procedure from it (texts.py already stops, and the same command finishes after a top-up).
 - `greetings-by-hand.csv` (out of git): Phil's greetings for customers whose first name
   the tool cannot work out (email, first_name, decided, note). The export has no contact
   name, so a firm's contact's name must come from here.

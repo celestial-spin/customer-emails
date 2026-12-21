@@ -221,6 +221,26 @@ class Texts(unittest.TestCase):
         code, _, err = self.prepare()
         self.assertEqual(code, 0, err)
 
+    def test_the_balance_is_kept_and_shown_with_a_warning(self):
+        self.prepare()
+        folder = str(self.tmp / 'texts')
+        post = FakePost([(201, {'messageid': 't', 'credits': 5}), (201, {'messageid': 'm', 'credits': 0})])
+        code, out, _ = self.run_it('send', folder, '--test', post=post)
+        self.assertEqual(code, 0)
+        self.assertNotIn('Credits left', out)                       # nothing known before the first answer
+        _, out, _ = self.run_it('send', folder, post=post)
+        self.assertIn('Credits left: about 5', out)
+        self.assertNotIn('WARNING', out)
+        _, out, _ = self.run_it('send', folder, '--send', '--expect', '1', post=post)
+        self.assertIn('Done: 1 sent', out)
+        self.assertTrue(out.rstrip().splitlines()[-2].startswith('Credits left: about 0'), out)
+        with open(self.tmp / 'sms-credits.csv', newline='', encoding='utf-8') as f:
+            self.assertEqual([(r['kind'], r['credits']) for r in csv.DictReader(f)], [('test', '5'), ('send', '0')])
+        (self.tmp / 'sms-credits.csv').write_text('time,kind,credits\n2027-01-05T10:00:00,send,0\n', encoding='utf-8')
+        self.texts_log.unlink()
+        _, out, _ = self.run_it('send', folder, post=post)
+        self.assertIn('WARNING: 1 waiting but about 0 credits', out)
+
     def test_no_credit_stops_the_run(self):
         self.prepare()
         code, _, err = self.run_it('send', str(self.tmp / 'texts'), '--send', '--expect', '1',
