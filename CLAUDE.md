@@ -207,7 +207,10 @@ is done only on Phil's word for that folder.
    sent 21 December 2026, to April (`out/serviced-2026-10-26_to_2026-11-01`; one held
    back, the office's own address; two already emailed in the 12-18 October week were
    in range only because GES showed a wrong date for them, since corrected).
-   October 2026 is now done from 12 October; 1 to 11 October remain, lower priority.
+   Emailed now without a gap: services Monday 12 October to Sunday 15 November 2026
+   (81 emails). Services 1 to 11 October 2026 (24 rows) are not sent: "12th onwards for
+   October is enough for now" (Phil, 21 December 2026). If wanted later, six months
+   earlier puts them in early April, which is still empty.
 3. The count: `python3 conversion.py` after each fresh export (section Conversion).
    **A duplicate record** (8 December 2026): one property emailed (serviced Sunday
    8 November 2026) has two rows in the export, the old one due November 2025, both with
