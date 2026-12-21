@@ -295,7 +295,14 @@ is done only on Phil's word for that folder.
    planted words with no number pass every test, so Phil's scan is the last check. On the
    11 December export no row fails. The console also asked: the replies log stays as it
    is, nothing about spreadsheet-safe writing.
-3d. **A safety reminder to lapsed customers** (the console's message of 20 December 2026,
+3d. **A safety reminder to lapsed customers: not by email or text** (Phil, 21 December
+   2026, by the console's message): no opt-out is offered when AHS takes a customer's
+   details, so the soft opt-in does not apply. Build nothing for it here. A letter
+   (post needs no consent, with a line that they can ask not to be written to) is open
+   for Phil; the console will say if he wants it. The summer-move emails stay service
+   messages (Phil: a fix AHS offers existing customers for the problem the gas leak
+   rule change caused), with no stop line. The history:
+   (the console's message of 20 December 2026,
    asked by Phil; linked to the console's task 14, service visits planned by area). Not
    started. Counts in the 19 December export: 828 rows due before 2025 (last service
    before 2024); 785 addresses with no later record, after GES's bug, of which 774 have an
