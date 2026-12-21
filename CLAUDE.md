@@ -333,6 +333,12 @@ is done only on Phil's word for that folder.
    the wording before the first send. Replied the same day: the first run is about 33,
    not 40 to 50; the start date must be a stated date (suggested: the first run's date;
    Phil to confirm).
+   **Start date 1 December 2026, fixed** (Phil, 21 December 2026, by the console): due 1
+   December 2025 or later is in; earlier is left out for good. Build now; first run
+   aimed at Tuesday 5 January 2027 (a slip loses nobody). Counts sent (21 December
+   export): 6 due in December 2025; 5 January 49 qualify (6 past, 43 upcoming), 30 go;
+   12 January 22; 19 January 7; then about 4 a week. Asked: the 6 already past first,
+   not upcoming first (Phil to choose).
    Superseded the same morning:
    **not by email or text** (Phil, 21 December
    2026, by the console's message): no opt-out is offered when AHS takes a customer's
