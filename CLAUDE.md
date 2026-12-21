@@ -306,6 +306,17 @@ is done only on Phil's word for that folder.
    Then about a session: a new template, a batch chooser (the one-week limit and the
    six-month move do not fit), and figures that count bookings. Reply sent to the console
    by message, 20 December 2026.
+   **The console's answer** (by message, 20 December 2026, as Phil's; to be confirmed by
+   Phil here): it is marketing on the ICO's guidance, sent under the soft opt-in. To build:
+   an opt-out line in every email and text ("Reply STOP and we won't send you messages
+   like this again"); a do-not-contact list (who, when, how: email, text or phone),
+   out of git, checked before every send of this kind; replies.py picks up STOP by email.
+   Jade also notes an opt-out on the customer's GES record (console standard 19). The
+   summer-move emails stay without a stop line. Corrected by message the same day: a STOP
+   by text reaches the office mobile (the sender), not the tool, so Jade adds it by hand.
+   **Blocks sending:** whether customers were offered a way to opt out when AHS first took
+   their details (a soft opt-in condition). Open too: whether STOP also stops GES's
+   yearly reminders (the console recommends not).
 4. **The financial impact** (Phil, 28 November 2026): once the trial has run, use its
    take-up and the workload analysis below to forecast what moving winter services to
    summer would be worth. How it is measured is agreed with Phil then.
