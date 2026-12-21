@@ -202,7 +202,12 @@ is done only on Phil's word for that folder.
    the email says "late April 2027" and "mid March 2027"). The new due date is kept in
    the folder's messages.json (`new_due_dates`), and respond.py answers a yes with it, so
    Jade sets that date in GES (the summary lists each one). 10 emails sent 17 December 2026,
-   `out/serviced-2026-10-12_to_2026-10-18`; a first folder for April was superseded.
+   `out/serviced-2026-10-12_to_2026-10-18`; a first folder for April was superseded. Services Monday 26 October to
+   Sunday 1 November 2026, the gap between the October and November weeks: 13 emails
+   sent 21 December 2026, to April (`out/serviced-2026-10-26_to_2026-11-01`; one held
+   back, the office's own address; two already emailed in the 12-18 October week were
+   in range only because GES showed a wrong date for them, since corrected).
+   October 2026 is now done from 12 October; 1 to 11 October remain, lower priority.
 3. The count: `python3 conversion.py` after each fresh export (section Conversion).
    **A duplicate record** (8 December 2026): one property emailed (serviced Sunday
    8 November 2026) has two rows in the export, the old one due November 2025, both with
