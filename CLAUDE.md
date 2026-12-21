@@ -295,7 +295,22 @@ is done only on Phil's word for that folder.
    planted words with no number pass every test, so Phil's scan is the last check. On the
    11 December export no row fails. The console also asked: the replies log stays as it
    is, nothing about spreadsheet-safe writing.
-3d. **A safety reminder to lapsed customers: not by email or text** (Phil, 21 December
+3d. **A reminder email to customers who missed their service: to be built** (Phil,
+   21 December 2026, the console's brief by message, replacing the morning's "build
+   nothing"; Phil chose to go ahead, told that it probably counts as marketing with no
+   soft opt-in, low but not nil risk). Each run: every property whose two-year
+   anniversary (due date plus a year) is 8 weeks away or past, not yet reminded for this
+   missed service; left out as now (do-not-contact list, a later record, GES's bug,
+   field checks); about 30 a run, upcoming first, then past, most recent first; a
+   never-twice log and a runs record (counts, read by the console); wording about their
+   record, no offer, no STOP line, Phil to approve; bookings counted as services done
+   since. Estimate sent (about a session, runs by hand), with five points: 944 past and
+   about 4 a week, so 30 a week clears it in about 8 months; "last service" is the due
+   date less a year and wrong for a boiler fitted and never serviced; a booking does not
+   move the due date; the runs record is a run-time file; the timed Tuesday job adds
+   little while exports are by hand. Waiting on the console or Phil to say build.
+   Superseded the same morning:
+   **not by email or text** (Phil, 21 December
    2026, by the console's message): no opt-out is offered when AHS takes a customer's
    details, so the soft opt-in does not apply. Build nothing for it here. A letter
    (post needs no consent, with a line that they can ask not to be written to) is open
