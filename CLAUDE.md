@@ -337,8 +337,9 @@ is done only on Phil's word for that folder.
    December 2025 or later is in; earlier is left out for good. Build now; first run
    aimed at Tuesday 5 January 2027 (a slip loses nobody). Counts sent (21 December
    export): 6 due in December 2025; 5 January 49 qualify (6 past, 43 upcoming), 30 go;
-   12 January 22; 19 January 7; then about 4 a week. Asked: the 6 already past first,
-   not upcoming first (Phil to choose).
+   12 January 22; 19 January 7; then about 4 a week. **Past first** (Phil, 21 December
+   2026): those already past two years go before those coming up, so the 6 due in
+   December 2025 are in the first run. Confirmed to the console by message.
    Superseded the same morning:
    **not by email or text** (Phil, 21 December
    2026, by the console's message): no opt-out is offered when AHS takes a customer's
