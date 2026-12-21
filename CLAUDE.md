@@ -455,7 +455,11 @@ office, and Jade does not usually answer the phone at weekends. A text due at a 
 waits for Monday, prepared afresh that day from a fresh export (so weekend replies are
 left out). 27 texts prepared on Saturday 19 December 2026 were not sent
 (`out/superseded-2026-12-19_texts-2026-12-19`; the test text reached the test mobile);
-they go on Monday 21 December 2026, with the late-April week's, on Phil's word.
+they went on Monday 21 December 2026 with the late-April week's: **34 texts sent**
+(`out/texts-2026-12-21`), all accepted; about 5 credits left. Not texted: 6 with no
+mobile in GES and the one with no email of their own. The 26 October to 1 November
+week's texts (due Christmas Eve) wait for Tuesday 29 December, when the credit is
+expected to run out and the real refusal is seen.
 
 **Who was texted and who replied** (Phil, 10 December 2026: keep a record of both).
 Texted: `texts-log.csv`, one row per text (when, mobile, email, address, The SMS Works's
