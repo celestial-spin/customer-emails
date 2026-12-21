@@ -148,6 +148,16 @@ class Respond(unittest.TestCase):
         _, out, _ = self.run_it('--address', '2 B Road', '--reminder', '--new-due', '2027-05-01')
         self.assertIn('late March 2027', out)                   # --new-due still wins
 
+    def test_a_first_email_naming_late_april_is_answered_with_late_april(self):
+        rows = self.log.read_text(encoding='utf-8').replace(
+            '2 B Road,2027-11-30,Your next boiler service: could we move it to May 2027?',
+            '2 B Road,2027-10-30,Your next boiler service: could we move it to late April 2027?')
+        self.log.write_text(rows, encoding='utf-8')
+        _, out, _ = self.run_it('--address', '2 B Road', '--reminder', '--new-due', '2027-04-28')
+        self.assertIn('to late April 2027, and it will stay in April each year', out)
+        _, out, _ = self.run_it('--address', '1 A Road', '--reminder')
+        self.assertIn('to May 2027, and it will stay in May', out)   # a plain month stays plain
+
     def test_new_due_given(self):
         _, out, _ = self.run_it('--address', '2 B Road', '--reminder', '--new-due', '2027-05-31')
         self.assertIn('late April 2027', out)

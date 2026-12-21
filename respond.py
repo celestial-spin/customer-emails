@@ -48,6 +48,7 @@ import argparse
 import csv
 import email
 import json
+import re
 import smtplib
 import sys
 from datetime import date, datetime, timedelta
@@ -62,6 +63,9 @@ from prepare import Stop
 HERE = Path(__file__).resolve().parent
 TEMPLATES = HERE / 'templates' / 'responses'
 LOG_COLS = ['time', 'kind', 'email', 'to', 'job_address', 'detail', 'subject', 'result', 'error']
+# The first email named part of the month ("late April 2027", prepare.py --days-later): the
+# answer says the same, not just "April 2027" (Phil, 21 December 2026).
+PART_NAMED = re.compile(r'\b(early|mid|late) (' + '|'.join(prepare.MONTHS) + r') \d{4}')
 
 
 def long_date(d):
@@ -166,7 +170,9 @@ def values_for(a, prop, settings, first, prepared_due=None):
                else prepared_due or six_months_earlier(original))
     values = {**settings, 'first_name': first, 'job_address': ' '.join(prop['job_address'].split()),
               'original_subject': replies.bare_subject_text(prop['subject']),
-              'new_month': f'{new_due:%B %Y}', 'new_month_name': f'{new_due:%B}'}
+              'new_month': (part_of_month(new_due) if PART_NAMED.search(prop.get('subject') or '')
+                            else f'{new_due:%B %Y}'),
+              'new_month_name': f'{new_due:%B}'}
     if a.booked:
         d = datetime.strptime(a.booked, '%Y-%m-%d').date()
         values['booked'] = long_date(d) + (f', {a.time.strip()}' if a.time else '')
