@@ -322,6 +322,17 @@ is done only on Phil's word for that folder.
    date less a year and wrong for a boiler fitted and never serviced; a booking does not
    move the due date; the runs record is a run-time file; the timed Tuesday job adds
    little while exports are by hand. Waiting on the console or Phil to say build.
+   **Phil's answers** (the console's message, 21 December 2026): **no backlog**: only
+   customers whose two-year anniversary falls from the scheme's start date to 8 weeks
+   ahead (none already past two years before the start, so the 159 due during 2025 and
+   all earlier are never picked); a missed week leaves no gap; about 30 a run, upcoming
+   first. Wording "our last visit"; a booked customer is emailed until serviced;
+   success is services done since; the runs record is a run-time file on both sides.
+   By hand on Tuesdays after Phil's export; the preparing step must run start to finish
+   with nothing asked (console standard 17), so it can be automated later. Phil approves
+   the wording before the first send. Replied the same day: the first run is about 33,
+   not 40 to 50; the start date must be a stated date (suggested: the first run's date;
+   Phil to confirm).
    Superseded the same morning:
    **not by email or text** (Phil, 21 December
    2026, by the console's message): no opt-out is offered when AHS takes a customer's
