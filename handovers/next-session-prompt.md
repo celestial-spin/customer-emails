@@ -33,6 +33,16 @@ Read CLAUDE.md (it loads by itself), then this.
   held back for a greeting. Their texts can join the Tuesday 29 December round.
 - **Lapsed (missed-service) emails:** none to be sent yet (Phil, 24 December).
 
+- **Python 3.14.11** was installed on 24 December beside 3.9.6, which `python3` still
+  runs. Tests pass on 3.14 (96), but it has no security certificates, so it could not
+  reach Zoho or The SMS Works. Do not run `Update Shell Profile.command`. Suggested, not
+  decided by Phil: move this project after the 29 December texts (certificates, by Phil;
+  the `python3` rules, in a `~/.claude` session; then a mailbox read and the two tests).
+  **Message sent** to the console the same day with these findings, asking whether it has
+  a plan for the other projects; no answer yet.
+- **An out-of-office counts as a reply**: one of the 14 (away until 11 January) will get
+  no text on 29 December; see `out/parked-answers-2026-12-24.txt`.
+
 ## The first job: build the missed-service reminder (CLAUDE.md, item 3d)
 
 The first run is aimed at **Tuesday 5 January 2027**. Every rule is in item 3d: start date
