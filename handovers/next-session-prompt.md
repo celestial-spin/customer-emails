@@ -39,7 +39,10 @@ Read CLAUDE.md (it loads by itself), then this.
   decided by Phil: move this project after the 29 December texts (certificates, by Phil;
   the `python3` rules, in a `~/.claude` session; then a mailbox read and the two tests).
   **Message sent** to the console the same day with these findings, asking whether it has
-  a plan for the other projects; no answer yet.
+  a plan for the other projects. **Answered** the same day: the order is Phil's to decide,
+  an open line in `~/.claude/PLAN.md`; the console suggests updating Apple's Command Line
+  Tools after a backup, then one project at a time, customer-emails and AI-Brain first.
+  Phil has been asked to run `Install Certificates.command`; not done then.
 - **An out-of-office counts as a reply**: one of the 14 (away until 11 January) will get
   no text on 29 December; see `out/parked-answers-2026-12-24.txt`.
 
