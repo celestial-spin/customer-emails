@@ -183,8 +183,10 @@ is done only on Phil's word for that folder.
    the firm's name, is held back and left out (Phil, 8 December 2026). Services Monday 9
    to Sunday 15 November 2026: 19 emails, 15 December 2026
    (`out/serviced-2026-11-09_to_2026-11-15`; the week's folders are named by service
-   dates from here). Next, on Phil's word: `--next-week`, services from Monday
-   16 November 2026. A "service date" is the due
+   dates from here). Services Monday 16 to Sunday 22 November 2026: 14 emails,
+   24 December 2026 (`out/serviced-2026-11-16_to_2026-11-22`); one held back for a
+   greeting. Next, on Phil's word: `--next-week`, services from Monday
+   23 November 2026. A "service date" is the due
    date less a year, not read from a gas record: two "weekend services" were a customer
    invoiced on 26 October and one with no invoice (8 December 2026). The week 1 and week 2 folders made before the test are marked
    superseded and are not sent. The password is in the
@@ -207,8 +209,8 @@ is done only on Phil's word for that folder.
    sent 21 December 2026, to April (`out/serviced-2026-10-26_to_2026-11-01`; one held
    back, the office's own address; two already emailed in the 12-18 October week were
    in range only because GES showed a wrong date for them, since corrected).
-   Emailed now without a gap: services Monday 12 October to Sunday 15 November 2026
-   (81 emails). Services 1 to 11 October 2026 (24 rows) are not sent: "12th onwards for
+   Emailed now without a gap: services Monday 12 October to Sunday 22 November 2026
+   (95 emails). Services 1 to 11 October 2026 (24 rows) are not sent: "12th onwards for
    October is enough for now" (Phil, 21 December 2026). If wanted later, six months
    earlier puts them in early April, which is still empty.
 3. The count: `python3 conversion.py` after each fresh export (section Conversion).
@@ -370,6 +372,22 @@ is done only on Phil's word for that folder.
    **Blocks sending:** whether customers were offered a way to opt out when AHS first took
    their details (a soft opt-in condition). Open too: whether STOP also stops GES's
    yearly reminders (the console recommends not).
+   **On hold** (Phil, 24 December 2026): "dont send the lapsed service jobs yet". None is
+   sent until he says; 5 January 2027 was the aim, not a commitment. Not built yet.
+3e. **Answers parked until after Christmas** (Phil, 24 December 2026): seven customers who
+   replied, their due dates not yet changed in GES, and two whose date in GES (May) is not
+   the month their answer gave (April), to check with Jade. The list is
+   `out/parked-answers-2026-12-24.txt` (names, so out of git).
+3f. **An out-of-office counts as a reply** (seen 24 December 2026): replies.py takes an
+   automatic answer for the customer's own, so texts.py never texts them. One customer so
+   far, in the parked list. Leaving automatic answers out is not decided.
+3g. **Python 3.14** (24 December 2026): 3.14.11 is installed beside Apple's 3.9.6, which
+   `python3` still runs. This project uses no add-on packages and its 96 tests pass on
+   3.14, but 3.14 had no security certificates, so it could not reach Zoho or The SMS
+   Works until Phil runs `Install Certificates.command`. The sandbox and ask rules name
+   plain `python3`, so they change first, in a `~/.claude` session. The order of moving
+   projects is Phil's, an open line in `~/.claude/PLAN.md`; suggested for this one: after
+   the 29 December texts. Told to and answered by the console by message, 24 December.
 4. **The financial impact** (Phil, 28 November 2026): once the trial has run, use its
    take-up and the workload analysis below to forecast what moving winter services to
    summer would be worth. How it is measured is agreed with Phil then.
@@ -570,8 +588,8 @@ nor servname provided". A box comes up before every run of `send.py`, `respond.p
 `texts.py send`, and before every message to another session; tested 19 December 2026,
 after a restart, with Phil watching for which box came up (an approved box is easy to
 take for no box). Commands may write into `~/Projects/AHS/data/ges-exports`, so a fresh
-export is moved there from Downloads as before. They cannot reach Time Machine
-(`tmutil`), nor write the console's chart folder (`conversion.py`'s chart: not yet tried
+export is moved there from Downloads as before. They can read the last backup's
+date only with `tmutil latestbackup` on its own (24 December 2026), and cannot write the console's chart folder (`conversion.py`'s chart: not yet tried
 since). Results sent to the `~/.claude` session ("eco") by message, 19 December 2026.
 
 ## How a session starts and ends

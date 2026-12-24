@@ -48,8 +48,11 @@ rows (header excluded) for the prompt, so the next session can check nothing was
 
 ```bash
 cd ~/Projects/AHS/customer-emails && for f in sent-log.csv dates-log.csv responses-log.csv replies-log.csv texts-log.csv figures-log.csv sms-credits.csv greetings-by-hand.csv; do
-  [ -f "$f" ] && printf '%s: %s rows\n' "$f" "$(( $(wc -l < "$f") - 1 ))" || echo "$f: none yet"; done; tmutil latestbackup 2>&1 | tail -1
+  [ -f "$f" ] && printf '%s: %s rows\n' "$f" "$(( $(wc -l < "$f") - 1 ))" || echo "$f: none yet"; done
 ```
+
+Then `tmutil latestbackup` as a command on its own (with anything added, the sandbox
+refuses it). A backup older than the day's last send does not hold that send's log rows.
 
 If `tmutil` gives no date (the backup drive, a Seagate Expansion Drive, not plugged in),
 tell Phil in the closing message when the last backup was, if known, and that these files
