@@ -27,8 +27,9 @@ Read CLAUDE.md (it loads by itself), then this.
 - **Parked until after Christmas** (Phil): the answers to seven customers who replied, and
   two dates to check with Jade. The list, with the new due dates, is
   `out/parked-answers-2026-12-24.txt` (out of git). Raise it at the next session.
-- **Invites**, services 16 to 22 November: 14, being sent 24 December
-  (`out/serviced-2026-11-16_to_2026-11-22`); check sent-log.csv for the result. One is
+- **Invites**, services 16 to 22 November: 14 sent 24 December, none
+  failed (`out/serviced-2026-11-16_to_2026-11-22`). Rows now: sent-log 95, dates-log 8.
+  Emailed in all: 95 properties, services 12 October to 22 November 2026. One is
   held back for a greeting. Their texts can join the Tuesday 29 December round.
 - **Lapsed (missed-service) emails:** none to be sent yet (Phil, 24 December).
 
