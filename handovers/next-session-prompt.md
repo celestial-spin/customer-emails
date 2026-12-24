@@ -22,6 +22,16 @@ Read CLAUDE.md (it loads by itself), then this.
 - **Messages this session:** with the console (console-bf at the end), on the
   missed-service reminder; all recorded in CLAUDE.md, item 3d.
 
+## Added 24 December 2026
+
+- **Parked until after Christmas** (Phil): the answers to seven customers who replied, and
+  two dates to check with Jade. The list, with the new due dates, is
+  `out/parked-answers-2026-12-24.txt` (out of git). Raise it at the next session.
+- **Invites**, services 16 to 22 November: 14, being sent 24 December
+  (`out/serviced-2026-11-16_to_2026-11-22`); check sent-log.csv for the result. One is
+  held back for a greeting. Their texts can join the Tuesday 29 December round.
+- **Lapsed (missed-service) emails:** none to be sent yet (Phil, 24 December).
+
 ## The first job: build the missed-service reminder (CLAUDE.md, item 3d)
 
 The first run is aimed at **Tuesday 5 January 2027**. Every rule is in item 3d: start date
